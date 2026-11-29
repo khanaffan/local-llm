@@ -1,0 +1,34 @@
+[
+  {
+    "wall_secs": 144.02165737497853,
+    "ttft_secs": 141.2747784589883,
+    "end_to_end_tps": 0.7290570176304754,
+    "stream_decode_tps_estimate": 38.51608094983276,
+    "usage": {
+      "prompt_tokens": 100198,
+      "completion_tokens": 105,
+      "total_tokens": 100303
+    },
+    "timings": null,
+    "finish": "stop",
+    "answer": "Vault code: 7391-QX, project codename: BLUE HERON, server port: 48213.",
+    "mode": "cold",
+    "recall": 3
+  },
+  {
+    "wall_secs": 143.05555487499805,
+    "ttft_secs": 140.25334875000408,
+    "end_to_end_tps": 0.8178640815607238,
+    "stream_decode_tps_estimate": 41.92359487553591,
+    "usage": {
+      "prompt_tokens": 100198,
+      "completion_tokens": 117,
+      "total_tokens": 100315
+    },
+    "timings": null,
+    "finish": "stop",
+    "answer": "Vault code: 7391-QX, project codename: BLUE HERON, server port: 48213.",
+    "mode": "repeat",
+    "recall": 3
+  }
+]

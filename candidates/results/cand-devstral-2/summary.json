@@ -1,0 +1,12 @@
+{
+  "name": "cand-devstral-2",
+  "status": "running",
+  "stages": {
+    "gate": {
+      "passed": true,
+      "chat": true,
+      "streaming_tool": true,
+      "tool_result": true
+    }
+  }
+}

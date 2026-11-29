@@ -1,0 +1,146 @@
+[
+  {
+    "wall_secs": 4.76854729099432,
+    "ttft_secs": 0.3778732909995597,
+    "end_to_end_tps": 53.68511296584411,
+    "stream_decode_tps_estimate": 58.08155540129402,
+    "usage": {
+      "prompt_tokens": 466,
+      "completion_tokens": 256,
+      "total_tokens": 722
+    },
+    "timings": null,
+    "finish": "length",
+    "answer": "",
+    "target_prompt_tokens": 512,
+    "repetition": 0
+  },
+  {
+    "wall_secs": 4.779246666003019,
+    "ttft_secs": 0.3696699580177665,
+    "end_to_end_tps": 53.564927255386465,
+    "stream_decode_tps_estimate": 57.83260136656301,
+    "usage": {
+      "prompt_tokens": 466,
+      "completion_tokens": 256,
+      "total_tokens": 722
+    },
+    "timings": null,
+    "finish": "length",
+    "answer": "",
+    "target_prompt_tokens": 512,
+    "repetition": 1
+  },
+  {
+    "wall_secs": 4.723061374999816,
+    "ttft_secs": 0.36423683300381526,
+    "end_to_end_tps": 54.20213282746299,
+    "stream_decode_tps_estimate": 58.5061867668711,
+    "usage": {
+      "prompt_tokens": 466,
+      "completion_tokens": 256,
+      "total_tokens": 722
+    },
+    "timings": null,
+    "finish": "length",
+    "answer": "",
+    "target_prompt_tokens": 512,
+    "repetition": 2
+  },
+  {
+    "wall_secs": 11.821513416012749,
+    "ttft_secs": 6.645641666022129,
+    "end_to_end_tps": 21.65543369880518,
+    "stream_decode_tps_estimate": 49.27082241505963,
+    "usage": {
+      "prompt_tokens": 8148,
+      "completion_tokens": 256,
+      "total_tokens": 8404
+    },
+    "timings": null,
+    "finish": "length",
+    "answer": "",
+    "target_prompt_tokens": 8192,
+    "repetition": 0
+  },
+  {
+    "wall_secs": 10.196748791990103,
+    "ttft_secs": 5.212676291994285,
+    "end_to_end_tps": 25.106041663112933,
+    "stream_decode_tps_estimate": 51.165691988677736,
+    "usage": {
+      "prompt_tokens": 8148,
+      "completion_tokens": 256,
+      "total_tokens": 8404
+    },
+    "timings": null,
+    "finish": "length",
+    "answer": "```python\nimport re\nimport heapq\nimport json\nimport bisect\nfrom collections import Counter, defaultdict, OrderedDict\nfrom dataclasses import dataclass, field\nfrom typing import List, Tuple",
+    "target_prompt_tokens": 8192,
+    "repetition": 1
+  },
+  {
+    "wall_secs": 10.304781334009022,
+    "ttft_secs": 5.318401124997763,
+    "end_to_end_tps": 24.842836708734364,
+    "stream_decode_tps_estimate": 51.142229516557634,
+    "usage": {
+      "prompt_tokens": 8148,
+      "completion_tokens": 256,
+      "total_tokens": 8404
+    },
+    "timings": null,
+    "finish": "length",
+    "answer": "```python\nimport re\nfrom typing import List, Tuple, Dict, Set\n\n# Greek letter names for parsing\nGREEK_LETTERS = {\n    \"alpha\", \"beta\", \"gamma\", \"delta\", \"epsilon\", \"zeta\", \"eta\",\n    \"theta\", \"iota\", \"kappa\", \"lambda\", \"mu\", \"nu\",",
+    "target_prompt_tokens": 8192,
+    "repetition": 2
+  },
+  {
+    "wall_secs": 27.791473709017737,
+    "ttft_secs": 22.753065124998102,
+    "end_to_end_tps": 9.211458258038814,
+    "stream_decode_tps_estimate": 50.613795643245254,
+    "usage": {
+      "prompt_tokens": 29958,
+      "completion_tokens": 256,
+      "total_tokens": 30214
+    },
+    "timings": null,
+    "finish": "length",
+    "answer": "```python\nimport re\nfrom collections import OrderedDict\nfrom typing import List, Tuple, Dict, Optional, Iterator\n\n# =============================================================================\n# PARSING FUNCTIONS\n# =============================================================================\n\nGREEK_LETTERS = [\n    \"alpha\", \"beta\", \"gamma\", \"delta\", \"epsilon\", \"zeta\", \"eta\", \"theta\",\n    \"iota\", \"kappa\", \"lambda\", \"mu\", \"nu\", \"xi\", \"omicron\", \"pi\", \"rho\",\n    \"sigma\", \"tau\", \"upsilon\", \"phi\", \"chi\", \"psi\",",
+    "target_prompt_tokens": 30000,
+    "repetition": 0
+  },
+  {
+    "wall_secs": 27.67245941699366,
+    "ttft_secs": 22.43741595800384,
+    "end_to_end_tps": 9.251075090304058,
+    "stream_decode_tps_estimate": 48.71298735299346,
+    "usage": {
+      "prompt_tokens": 29958,
+      "completion_tokens": 256,
+      "total_tokens": 30214
+    },
+    "timings": null,
+    "finish": "length",
+    "answer": "```python\nimport re\nfrom typing import List, Tuple, Dict, Set, Optional\nfrom collections import OrderedDict\n\n# Greek letter prefixes present in the document\nGREEK_LETTERS = [\n    'alpha', 'beta', 'gamma', 'delta', '",
+    "target_prompt_tokens": 30000,
+    "repetition": 1
+  },
+  {
+    "wall_secs": 30.42513599997619,
+    "ttft_secs": 24.946633916988503,
+    "end_to_end_tps": 8.41409550314583,
+    "stream_decode_tps_estimate": 46.54923132280438,
+    "usage": {
+      "prompt_tokens": 29958,
+      "completion_tokens": 256,
+      "total_tokens": 30214
+    },
+    "timings": null,
+    "finish": "length",
+    "answer": "```python\n\"\"\"\nBenchmark Record Parser, Sorter, and Deduplicator\nParse 30000 records of the form <GreekName><Digits>.\n\"\"\"\n\nimport re\nfrom collections import defaultdict, Counter\nfrom typing import List, Tuple, Dict, Optional, Iterator\nfrom dataclasses import dataclass, field\nfrom enum import Enum\nimport heapq\nimport bisect\nimport json\nimport zlib\nimport hashlib\nfrom concurrent.futures import ThreadPoolExecutor\nimport threading\n\n# \u2500",
+    "target_prompt_tokens": 30000,
+    "repetition": 2
+  }
+]

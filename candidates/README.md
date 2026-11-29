@@ -125,3 +125,59 @@ not a claim that no other release or aggressively quantized variant could fit.
 python3 -m unittest discover -s candidates -p 'test_*.py' -v
 bash -n profile.sh llm.sh download.sh bin/_common.sh candidates/run_candidate.sh
 ```
+
+## JANG versus the current coder
+
+`jang_compare.py` is the isolated experiment behind the opt-in `jang-coder` profile
+(see the [main README](../README.md#experimental-jang-models-on-vmlx-jang-coder)).
+It compares the same Qwen3.8-Flash-Next base model: the existing `coder` GGUF
+UD-IQ3_XXS against `OsaurusAI/Qwen3.8-Flash-Next-JANG_2L` (about 65.7 GiB).
+These use different quantization methods and precision; this is a deployment
+comparison, not a controlled quantizer-only comparison.
+
+```bash
+uv venv --python 3.12 tools/jang
+uv pip sync --python tools/jang/bin/python candidates/jang-requirements.txt
+tools/jang/bin/python candidates/jang_compare.py --download
+```
+
+The model revision and runtime dependencies are pinned. Downloads resume and LFS
+SHA-256 hashes and all file sizes are verified before inference. Allow roughly
+71 GB for the JANG download in addition to the existing GGUF weights. The runner
+takes the shared candidate lock, refuses to interrupt a busy server, runs one
+backend at a time, and restores the previously resident profile on exit.
+Do not use other model clients or GPU-heavy jobs during the comparison.
+
+Both backends receive identical saved HTTP benchmark prompts (three repetitions
+near 512, 8192 and 30000 tokens, with 256-token outputs), a roughly 100k-token
+recall prompt twice, and the streaming tool-call gate. JANG additionally runs the
+six-agent smoke matrix, six repair fixtures and HumanEval, reusing the existing
+sandboxed harness. The alias remains `local-coder` so existing wrappers can run
+in prestarted mode; production profiles and historical results are not changed.
+`--humaneval-limit N` and `--skip-agents` explicitly produce a reduced experiment.
+
+Reasoning effort is medium, concurrency one, prompt plus output budget 131072,
+and speculative decoding is disabled. JANG KV quantization and prefix/disk caches
+are disabled; llama.cpp HTTP benchmarks request `cache_prompt=false`. The repeated
+long request is **not a warm-prefix-cache benchmark**. JANG uses its native
+file-backed n-gram table and native cache dtype, which need not match GGUF f16.
+
+Evidence goes to `candidates/jang-results/qwen38fn-2l/`: pinned model metadata,
+source/package fingerprints, prompts, raw HTTP usage/timings, per-backend sampled
+RSS/swap/pressure, tool traces, coding results, and `comparison.json`. Streaming
+TTFT and end-to-end throughput use the same HTTP method for both engines; the
+stream decode estimate is approximate because chunks can contain multiple tokens.
+Do not directly compare these HTTP figures with historical `llama-bench` pp/tg
+figures. RSS also includes runtime-specific accounting and is not total physical
+memory consumption. Archive this output directory before a fresh run.
+
+After an infrastructure-only failure, `--reuse-baseline <archived-run-directory>`
+reuses completed llama.cpp measurements only when prompts, context, llama.cpp build
+and server/profile source hashes match. The reused run's provenance is preserved.
+
+**Measured October 28, 2026:** JANG was faster on the matched HTTP workloads,
+but passed only 4/6 agents and 3/6 fixtures (OpenCode tool names and Claude adaptive
+thinking failed). HumanEval was 160/164 versus the historical GGUF 162/164.
+It does not replace `coder`; it is available only as the opt-in `jang-coder`
+profile. See [the report](../report.md#jang-coder-comparison-october-28-2026)
+for timing, memory, qualification caveats and evidence.

@@ -52,6 +52,8 @@ bin/claude-local coder       # or: copilot-local, codex-local, opencode-local, q
 | smart | gpt-oss-120b | 63 GB | ≥ 96 GB |
 | long | Qwen3-Coder-Next (80B-A3B) Q6_K, 256k context (the previous medium) | 66 GB | ≥ 96 GB |
 | max (experimental, opt-in) | Qwen3-235B-A22B-Thinking-2507 UD-Q3_K_XL | 104 GB | ≥ 128 GB; raised GPU limit required on 128 GB |
+| jang-coder (experimental, opt-in) | Qwen3.8-Flash-Next JANG_2L on vMLX ([below](#experimental-jang-models-on-vmlx-jang-coder)) | 71 GB | ≥ 128 GB (qwen-community-1.0 license) |
+| imodel / imodel-small (local only) | Your own fine-tuned iModel/ECSQL MLX models on vMLX ([below](#local-fine-tuned-imodel-models-imodel-imodel-small)) | not downloadable; linked | ≥ 48 GB / ≥ 16 GB |
 
 **Trying `max` on 128 GB:** it uses a conservative 16k context and f16 KV cache;
 loading, speed, and memory pressure have not yet been measured. Close memory-heavy
@@ -65,6 +67,96 @@ sudo sysctl iogpu.wired_limit_mb=114688   # 112 GiB; temporary until reboot
 ./llm.sh switch max                     # replaces the current resident model
 # Or: bin/claude-local max (other bin/*-local wrappers also accept max)
 ```
+
+### Local fine-tuned iModel models (`imodel`, `imodel-small`)
+
+These profiles serve MLX models you trained yourself (for example with
+cad-llm) for iModel schema exploration and ECSQL. They use
+the vMLX runtime from `jang-coder` (`./setup.sh --models jang-coder --no-agents` installs it, or
+reuse an existing `tools/jang`). Nothing is downloaded: `link-model.sh` checks the model directory
+and symlinks it into the git-ignored `models/`:
+
+```bash
+./link-model.sh imodel       ~/cad-llm/private/models/qwen3.5-35b-imodel-v1-mixed
+./link-model.sh imodel-small ~/cad-llm/private/models/qwen3.5-4b-imodel-s1-mixed
+./llm.sh switch imodel                        # alias local-imodel; thinking off, greedy
+```
+
+`bin/imodel-local` runs Copilot CLI (offline by default) with MCP servers instead of the
+built-in coding tools:
+
+```bash
+# A local .bim (e.g. from `itwin workspace checkpoint download`): the cad-llm harness tools and
+# rules the model was trained with. Read-only, never traced; needs CAD_LLM_DIR (default ~/cad-llm).
+bin/imodel-local --bim ~/models/plant.bim -p "Which categories have the most elements?"
+# iTwin Platform via itwin-tools (`itwin auth login` first): list iTwins/iModels, cloud ECSQL.
+bin/imodel-local --itwin
+bin/imodel-local --bim plant.bim --itwin      # both; add --small for the 4B student
+```
+
+`itwin mcp` is used when `itwin` is on PATH; otherwise set `ITWIN_TOOLS_DIR` to a built
+itwin-tools checkout (environment or git-ignored `profiles/imodel.local.env`). Read-only tools run
+without prompts; `itwin_run_command` still asks. `--all-tools` restores Copilot's built-in tools at
+the cost of ~4x larger prompts (about 17.6k versus 4.5k tokens per turn).
+
+Measured on an M5 Max 128 GB (November 2026): `imodel` decodes ~110 tok/s through vMLX and answered
+three JoesHouse questions correctly in 6–15 s each through `--bim`. In the same check
+`imodel-small` misread an ambiguous question and did not finish within 200 s; treat it as
+experimental. The models were trained with the cad-llm harness tools: with `--itwin` alone
+(tools they never saw) expect lower accuracy.
+
+### Experimental: JANG models on vMLX (`jang-coder`)
+
+`jang-coder` runs [OsaurusAI/Qwen3.8-Flash-Next-JANG_2L](https://huggingface.co/OsaurusAI/Qwen3.8-Flash-Next-JANG_2L)
+(revision `c58e1384`, the same base model as `coder`) through
+[vMLX](https://github.com/jjang-ai/vmlx) instead of llama.cpp. JANG is mixed-precision
+MLX safetensors, not GGUF, so it needs its own runtime: `setup.sh` installs a pinned
+vMLX 1.6.82 into `tools/jang` (lock: `candidates/jang-requirements.txt`) only when
+`jang-coder` is selected. It is opt-in: excluded from `--recommended` and `all`.
+
+```bash
+./setup.sh --models jang-coder --no-agents   # vMLX runtime + 71 GB download, verified
+./download.sh jang-coder                      # or download/verify only (resumable)
+./llm.sh switch jang-coder                    # same lifecycle, port, and API key as GGUF
+bin/copilot-local jang-coder                  # also codex-local, qwen-local, aider-local
+./llm.sh switch coder                         # back to llama.cpp
+```
+
+The server alias is `local-jang-coder`. `bin/claude-local` and `bin/opencode-local`
+refuse this profile: Claude Code fails with HTTP 400 (`qwen4_exp does not support
+native thinking_mode='adaptive'`), and OpenCode mishandles vMLX's initial empty-name
+tool-call chunk, even though a later chunk provides the valid name. A retest with
+diagnostic-only stream buffering made OpenCode pass 3/3 repair fixtures; no such
+adapter is installed in production. Disabling Claude's thinking setting exposed
+a second failure: the JANG template rejects later system messages. See the
+[retest evidence](candidates/jang-results/qwen38fn-2l/agent-retest.json).
+Set `LOCAL_LLM_ALLOW_UNSUPPORTED=1` to retry them anyway.
+`./llm.sh switch` refuses to stop vMLX while `/health` reports a running or queued
+request. Only a 128 GB Mac has been tested.
+
+**Comparison with `coder` (llama.cpp), same base model, same machine, October 28, 2026.**
+This is the only JANG comparison run so far; details in
+[report.md](report.md#jang-coder-comparison-october-28-2026).
+
+| Metric | `coder` (llama.cpp, UD-IQ3_XXS) | `jang-coder` (vMLX, JANG_2L) |
+|---|---:|---:|
+| Weights on disk | 76.3 GiB | 65.7 GiB |
+| 466-token prompt → 256 tokens (median of 3) | 5.57 s | 4.77 s |
+| 8,148-token prompt → 256 tokens | 14.62 s | 10.30 s |
+| 29,958-token prompt → 256 tokens | 51.28 s | 27.79 s |
+| 100,198-token recall (3 facts) | 164.16 s, 3/3 | 144.02 s, 3/3 |
+| Peak sampled server RSS | 61.27 GiB | 54.75 GiB |
+| Swap growth during the run | 0 MiB | 3.57 MiB (shared machine) |
+| HumanEval pass@1 | 162/164 (98.8%, earlier run) | 160/164 (97.6%) |
+| HumanEval median time per problem | 10.7 s (earlier run) | 12.1 s |
+| Agent bug-fix smoke test | 6/6 (earlier run) | 4/6 (Claude Code, OpenCode fail) |
+
+Both columns are end-to-end HTTP times with prompt caching disabled; they are not
+comparable with the `llama-bench` rates in the tiers table. The quantizations differ, so
+this compares deployments, not backends alone. The RSS figures cover different stages
+and are not a measured total-memory saving. The two-problem HumanEval difference is not
+statistically meaningful. The comparison harness is described in
+[candidates/README.md](candidates/README.md#jang-versus-the-current-coder).
 
 **Which one for coding?** `coder` is the strongest coding model here; `medium` (Gemma 4) is
 the default: ~99 tok/s and 97.6% HumanEval in a 23 GB download; `lite` (Nemotron Lightning)
@@ -187,6 +279,10 @@ for measured results; untested and blocked models are explicitly distinguished.
 python3 candidates/run.py --list
 bash candidates/run_candidate.sh --wave 1
 ```
+
+The isolated [JANG/MLX comparison](candidates/README.md#jang-versus-the-current-coder)
+that qualified the experimental `jang-coder` profile is summarized
+[above](#experimental-jang-models-on-vmlx-jang-coder); `coder` remains on llama.cpp.
 
 ## Local vs online models: speed, cost and coding workflows
 
@@ -329,8 +425,10 @@ and their long-context recall tests. HumanEval is too easy to rank them.
 ## Usage
 
 ```bash
-./llm.sh switch fast|lite|medium|coder|smart|long   # stop current model, start another (waits for readiness)
-./llm.sh status | stop
+./llm.sh                                             # interactive model, context, and effort menu
+./llm.sh switch coder 65536 xhigh                   # optional context (tokens) and supported effort
+./llm.sh status
+./llm.sh stop
 
 # every wrapper: bin/<agent>-local [profile, default fast] [agent's own args]
 bin/copilot-local  [--offline] [fast|lite|medium|coder|smart|long] [copilot args]
@@ -342,6 +440,10 @@ bin/aider-local    [fast|lite|medium|coder|smart|long] [aider args]
 ```
 
 Each wrapper switches the server to that profile if needed and then starts the agent.
+The menu shows model-weight sizes and downloaded status; context choices cannot exceed the
+profile's configured context maximum. Reasoning-effort overrides are offered only for profiles
+that support them. The selected context is also used by the local wrappers to set their prompt
+limits.
 
 Wrappers set configuration only for their own process; global agent settings are
 untouched. Picking a different model inside a client does **not** switch the
@@ -448,6 +550,7 @@ curl -H "Authorization: Bearer $(cat run/api-key)" http://127.0.0.1:8080/v1/mode
 - `manifest.json` – pinned model repo/revision/file; `download.sh <profile>` downloads
   and verifies the full SHA-256. `setup.sh` – bootstrap for a fresh clone.
 - `profiles/*.env`, `llm.sh` – server lifecycle (one process, owned-PID stop, port-conflict checks).
+  Profiles use llama.cpp unless they set `BACKEND=vmlx` with a `MODEL_DIR` (JANG; runtime in `tools/jang`).
 - `opencode.json`, `bin/*-local` (+ shared `bin/_common.sh`) – agent wrappers. `run/api-key` – local key (mode 600; do not commit).
 - `models/` – weights (~214 GB for `all`, +66 GB for `long`; do not commit). Multi-file (sharded) GGUFs are listed per shard in `manifest.json`; the profile points at shard 1. `templates/` – patched chat templates. `tools/` – locally installed agents (npm: OpenCode, Claude Code, Codex, Qwen Code; uv: Aider in `tools/uv`, `tools/bin`); only `tools/package*.json` is committed.
 - `bench/`, `fixtures/` – benchmark output and qualification fixtures.
@@ -465,4 +568,5 @@ curl -H "Authorization: Bearer $(cat run/api-key)" http://127.0.0.1:8080/v1/mode
 - `error: port 8080 is in use` – another process owns the port; `lsof -nP -iTCP:8080`.
 - Server log: `run/server.log`.
 - Remove: `./llm.sh stop; rm -rf models tools run; brew uninstall llama.cpp`.
+  To remove only JANG: `rm -rf tools/jang models/Qwen3.8-Flash-Next-JANG_2L`.
 - Auto-start at login is intentionally not configured.

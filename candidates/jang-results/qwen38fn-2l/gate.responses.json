@@ -1,0 +1,764 @@
+[
+  {
+    "chat": {
+      "id": "chatcmpl-495220c5",
+      "object": "chat.completion",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "READY.",
+            "tool_calls": null,
+            "reasoning_content": "The user wants me to reply with exactly \"READY.\" and nothing else. This is a simple instruction that requires a precise, exact response."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 15,
+        "completion_tokens": 34,
+        "total_tokens": 49,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 29
+        }
+      },
+      "reasoning_closed_by_eos": null,
+      "warnings": null,
+      "context_exhaustion": null
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "role": "assistant"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": "The"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " user"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " wants"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " me"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " to"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " call"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " lookup"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " with"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " code"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " P"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": "ING"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": ","
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " then"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " reply"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " with"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " its"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": " result"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": "."
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "reasoning_content": "\n"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {}
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "role": "assistant",
+            "tool_calls": [
+              {
+                "index": 0,
+                "id": "call_17bdbc15",
+                "type": "function",
+                "function": {
+                  "name": "",
+                  "arguments": ""
+                }
+              }
+            ]
+          },
+          "finish_reason": null
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "name": "lookup",
+                  "arguments": "{\"code\": \"PING\"}"
+                }
+              }
+            ]
+          },
+          "finish_reason": null
+        }
+      ]
+    }
+  },
+  {
+    "stream": {
+      "id": "chatcmpl-4387a69b",
+      "object": "chat.completion.chunk",
+      "created": 1793196208,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {},
+          "finish_reason": "tool_calls"
+        }
+      ]
+    }
+  },
+  {
+    "tool_result": {
+      "id": "chatcmpl-51355d54",
+      "object": "chat.completion",
+      "created": 1793196211,
+      "model": "local-coder",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "The result of the lookup for code `PING` is: **PONG**",
+            "tool_calls": null,
+            "reasoning_content": "The result is PONG."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 344,
+        "completion_tokens": 26,
+        "total_tokens": 370,
+        "prompt_tokens_details": null,
+        "completion_tokens_details": {
+          "reasoning_tokens": 7
+        }
+      },
+      "reasoning_closed_by_eos": null,
+      "warnings": null,
+      "context_exhaustion": null
+    }
+  }
+]

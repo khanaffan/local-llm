@@ -1,0 +1,60 @@
+[
+  {
+    "wall_secs": 164.15561437499127,
+    "ttft_secs": 161.7412948340061,
+    "end_to_end_tps": 0.596994506542629,
+    "stream_decode_tps_estimate": 40.61642190209673,
+    "usage": {
+      "completion_tokens": 98,
+      "prompt_tokens": 100198,
+      "total_tokens": 100296,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 100198,
+      "prompt_ms": 161626.56,
+      "prompt_per_token_ms": 1.6130717179983631,
+      "prompt_per_second": 619.9352383667634,
+      "predicted_n": 98,
+      "predicted_ms": 2413.362,
+      "predicted_per_token_ms": 24.880020618556703,
+      "predicted_per_second": 40.192892736357
+    },
+    "finish": "stop",
+    "answer": "vault code is 7391-QX, project codename is BLUE HERON, server port is 48213.",
+    "mode": "cold",
+    "recall": 3
+  },
+  {
+    "wall_secs": 159.73165920801694,
+    "ttft_secs": 157.38464341699728,
+    "end_to_end_tps": 0.6135289678070368,
+    "stream_decode_tps_estimate": 41.7900134813161,
+    "usage": {
+      "completion_tokens": 98,
+      "prompt_tokens": 100198,
+      "total_tokens": 100296,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 100198,
+      "prompt_ms": 157359.851,
+      "prompt_per_token_ms": 1.5704889418950478,
+      "prompt_per_second": 636.7443751583115,
+      "predicted_n": 98,
+      "predicted_ms": 2346.289,
+      "predicted_per_token_ms": 24.18854639175258,
+      "predicted_per_second": 41.34188073165752
+    },
+    "finish": "stop",
+    "answer": "Vault code: 7391-QX, Project codename: BLUE HERON, Server port: 48213",
+    "mode": "repeat",
+    "recall": 3
+  }
+]

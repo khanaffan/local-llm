@@ -41,6 +41,148 @@ statistical uncertainty.
 Nemotron Lightning and `medium` is Gemma 4. `long` keeps Qwen3-Coder-Next (the previous
 `medium`). This was an explicit decision without a matched incumbent re-run; see section 12.
 
+**Update (October 28, 2026):** the same Qwen3.8-Flash-Next base model was tested
+with JANG/MLX against the production `coder` GGUF. JANG was faster on the matched
+HTTP workloads but failed OpenCode and Claude Code compatibility. `coder` was not
+changed; JANG is available as the separate, opt-in experimental `jang-coder` profile
+(vMLX backend; Claude Code and OpenCode refused). See the
+[JANG comparison](#jang-coder-comparison-october-28-2026).
+
+## JANG coder comparison (October 28, 2026)
+
+**Decision: keep llama.cpp as the production `coder`; retain JANG as an experiment.**
+The JANG alternative is the same base model, not the smaller Qwen3.6-27B originally
+suggested: [`OsaurusAI/Qwen3.8-Flash-Next-JANG_2L`](https://huggingface.co/OsaurusAI/Qwen3.8-Flash-Next-JANG_2L),
+revision `c58e138449a3cd1afc3f5511e8a88f75ecb47040`, 65.7 GiB downloaded
+versus the existing UD-IQ3_XXS GGUF's 76.3 GiB. Both retain the base model's
+qwen-community-1.0 license. Different quantization methods, bit allocations and
+n-gram table implementations mean this is a deployment comparison, not an
+isolated test of either quantizer or inference engine.
+
+### Matched HTTP measurements
+
+The M5 Max / 128 GB test machine ran one backend at a time on authenticated
+`127.0.0.1:8080`. Both used medium reasoning, one sequence, no speculative
+decoding, and a 131072-token prompt-plus-output budget. JANG ran vMLX 1.6.82,
+JANG 2.5.52, MLX/Metal 0.32.3, mlx-lm 0.31.3 and mlx-vlm 0.5.0; the complete
+dependency lock is `candidates/jang-requirements.txt`. JANG used its native
+file-backed n-gram table with KV quantization disabled; its log reports f16
+compute. Runtime cache implementation/accounting still differs from llama.cpp.
+
+Both received identical saved prompts. The first three rows below are medians
+of three HTTP streaming requests, each generating exactly 256 tokens, including
+reasoning. They measure **total request latency including prefill**, not
+decode-only tok/s or `llama-bench` pp/tg. Both reported identical prompt-token
+counts: 466, 8148 and 29958. Prefix reuse was disabled; every llama.cpp benchmark
+reported zero cached prompt tokens and JANG logged zero cached tokens.
+
+| Workload | llama.cpp UD-IQ3_XXS | JANG_2L / vMLX |
+|---|---:|---:|
+| 466-token prompt, 256-token reply | 5.57 s | 4.77 s |
+| 8148-token prompt, 256-token reply | 14.62 s | 10.30 s |
+| 29958-token prompt, 256-token reply | 51.28 s | 27.79 s |
+| 100198-token recall, first request | 164.16 s, 3/3 facts | 144.02 s, 3/3 facts |
+| Same recall prompt repeated, still no prefix reuse | 159.73 s, 3/3 facts | 143.06 s, 3/3 facts |
+| Observed sampled peak process RSS* | 61.27 GiB | 54.75 GiB |
+| Machine-wide swap growth during observation* | 0 MiB | 3.57 MiB |
+
+Median short-prompt end-to-end throughput was 46.0 versus 53.7 tokens/s.
+Approximate stream decode rates were 50.0 versus 58.1 tokens/s at the short
+prompt, but chunk buffering and unstreamed terminal tokens make those estimates
+less precise. Do not equate them with the historical ~51 tok/s `llama-bench`
+figure. There was no matched warm-prefix-cache test.
+
+*RSS was sampled every two seconds and is not total physical memory use.
+Observation windows differ: GGUF covers its gate, HTTP benchmarks and recall;
+JANG additionally includes loading, all agent fixtures and full HumanEval.
+These are observed peaks, not a controlled claim of a 6.5 GiB physical-memory
+saving. Memory pressure stayed normal and monitoring reported no errors.
+Machine-wide swap began at 124.81 MiB and reached 128.38 MiB during the longer
+JANG observation. This cannot be attributed exclusively to JANG on a shared
+machine, but it **fails the harness's strict zero-swap-growth qualification**.
+
+### Coding correctness and real agents
+
+| Check | llama.cpp `coder` | JANG_2L |
+|---|---:|---:|
+| Chat, streamed function arguments, tool-result recovery | Pass, rerun today | Pass |
+| HumanEval pass@1, 8192 output-token cap | Historical 162/164 (98.8%) | 160/164 (97.6%) |
+| HumanEval median request time | Historical 10.7 s | 12.09 s |
+| Six-agent bug-fix smoke test | Previously qualified; not rerun today | 4/6 |
+| Copilot repair fixtures | Not rerun today | 3/3 |
+| OpenCode repair fixtures | Not rerun today | 0/3 |
+
+JANG passed Copilot, Codex, Qwen Code and Aider smoke tests. OpenCode repeatedly
+reported an unavailable tool with an empty name; the scratch tests remained
+failing despite the agent exiting successfully. Claude Code failed immediately
+with HTTP 400: `qwen4_exp does not support native thinking_mode='adaptive'`.
+These are integration failures despite the simpler streaming tool gate passing.
+No wrapper changes or non-equivalent request substitutions were used to hide them.
+In particular, this experiment does not establish a six-fixture GGUF `coder`
+baseline; the earlier report's full fixture matrix covered other candidates.
+
+**Compatibility retest (October 28):** both default failures reproduced through
+the actual `jang-coder` wrappers with their unsupported-agent block explicitly
+bypassed. A temporary localhost proxy captured the protocol without recording
+credentials. OpenCode's failure is now traced to vMLX's initial streamed tool-call
+chunk containing an empty function name: subsequent chunks contained valid names
+(`bash`, `read`, `glob`), but OpenCode had already treated the call as unnamed.
+Diagnostic-only buffering of that opening chunk until the name arrived made
+OpenCode pass all three repair fixtures, with the original tests unchanged.
+No buffering adapter was installed in production; the default profile remains
+blocked for OpenCode.
+
+For Claude Code, `--settings '{"alwaysThinkingEnabled":false}'` removed adaptive
+thinking from the captured request, exposing a second failure:
+`TemplateError: System message must be at the beginning`. Its request contained a
+system-role message after a user message, which the unpatched JANG template
+rejects. `CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING=1`, alone or with
+`MAX_THINKING_TOKENS=4096`, did not remove adaptive thinking in this installed
+client. Claude therefore remains blocked too. These are integration problems,
+not evidence that the model cannot perform the repair. The
+[sanitized retest evidence](candidates/jang-results/qwen38fn-2l/agent-retest.json)
+keeps default results separate from diagnostic-only passes. The temporary proxy
+was stopped and authenticated llama.cpp `coder` service restored.
+
+All 164 JANG HumanEval requests completed with zero request errors and zero
+output truncations. The four failing tests were HumanEval/9, /32, /113 and /145.
+The GGUF comparison is the existing saved single-sample score, not a fresh
+paired quality run; two problems do not establish a statistically significant
+quality difference. HumanEval is also insufficient to override the agent failures.
+
+### Reproduction, failures and evidence
+
+Run the [isolated comparison](candidates/README.md#jang-versus-the-current-coder)
+with `tools/jang/bin/python candidates/jang_compare.py --download`. It verifies
+the pinned snapshot's file sizes and LFS SHA-256 hashes, never promotes a model,
+and restores the previously resident profile. The final run restored `coder`
+and its authenticated `/v1/models` endpoint was checked afterwards.
+
+The initial PyPI resolution selected mlx-lm 0.32.2, which could not import
+`SequenceStateMachine` required by vMLX. Dependencies were pinned to the upstream
+application's qualified core versions instead of modifying installed package
+code. That failure occurred before JANG loading; the already-completed matched
+GGUF measurements were reused after validating prompts, context, llama.cpp build,
+and profile/server hashes. Their original provenance is `baseline-run.json`.
+
+A pre-existing wildcard Python HTTP server on port 8080 also exposed an overly
+broad launcher port check. With user approval, `llm.sh` now probes the actual
+127.0.0.1 bind using SO_REUSEADDR, matching llama-server. The separate Python
+server was left running; regression tests cover accepting the compatible
+wildcard listener and rejecting a conflicting exact-address listener.
+
+Evidence: [`comparison.json`](candidates/jang-results/qwen38fn-2l/comparison.json),
+[`summary.json`](candidates/jang-results/qwen38fn-2l/summary.json),
+[`model.json`](candidates/jang-results/qwen38fn-2l/model.json),
+[`run.json`](candidates/jang-results/qwen38fn-2l/run.json),
+[`HumanEval rows`](candidates/jang-results/qwen38fn-2l/humaneval.jsonl),
+and per-backend `http-bench.json`, `long.json`, memory summaries and tool traces
+under `candidates/jang-results/qwen38fn-2l/`. Earlier blocked attempts are preserved
+in the sibling `*-blocked` directories. Verbose server/agent `.log` files remain
+local and git-ignored; aggregate outcomes and the compatibility errors are
+recorded here. The production profiles, existing GGUF weights, historical scores
+and unrelated Devstral retry artifacts were not modified.
+
 ## 2. Test machine and runtime
 
 | Component | Configuration |

@@ -16,6 +16,17 @@ LOCAL_LLM_HOST=http://127.0.0.1:8080
 # shellcheck disable=SC1090
 [ ! -f "$PROFILE_DIR/$P.local.env" ] || . "$PROFILE_DIR/$P.local.env"
 
+# Profiles may list agents that failed qualification with them (e.g. jang-coder); refuse
+# before loading the model rather than silently degrading.
+AGENT="$(basename "$0" -local)"
+case " ${UNSUPPORTED_AGENTS:-} " in *" $AGENT "*)
+  if [ "${LOCAL_LLM_ALLOW_UNSUPPORTED:-0}" != 1 ]; then
+    echo "error: $AGENT-local is not supported with profile '$P' (failed testing; see $PROFILE_REL/$P.env)." >&2
+    echo "       Use another agent or profile, or set LOCAL_LLM_ALLOW_UNSUPPORTED=1 to try anyway." >&2
+    exit 1
+  fi ;;
+esac
+
 if [ "${LOCAL_LLM_PRESTARTED:-0}" = 1 ]; then
   # Sandboxed benchmark agents cannot inspect/manage another process with ps.
   # Require the exact model to be healthy; never start or switch a server in this mode.
@@ -31,6 +42,7 @@ elif [ -n "${LOCAL_LLM_REMOTE:-}" ]; then
   OUT="$(ssh "$LOCAL_LLM_REMOTE" "export PATH=/opt/homebrew/bin:/usr/local/bin:\$PATH && cd $(printf %q "$RDIR") && {
       ./llm.sh status 2>/dev/null | grep -x 'running: $P pid=[0-9]*' >/dev/null || ./llm.sh switch $P >&2
     } && . $PROFILE_REL/$P.env && { [ ! -f $PROFILE_REL/$P.local.env ] || . $PROFILE_REL/$P.local.env; } &&
+    { [ ! -f run/server.context ] || CTX=\$(cat run/server.context); } &&
     echo \"CTX=\$CTX\" && echo \"KEY=\$(cat run/api-key)\"")" \
     || { echo "error: remote switch to '$P' on $LOCAL_LLM_REMOTE failed" >&2; exit 1; }
   CTX="$(printf '%s\n' "$OUT" | sed -n 's/^CTX=//p' | tail -1)"
@@ -49,6 +61,9 @@ else
   # grep without -q so `status` never gets SIGPIPE, which pipefail would treat as "not running"
   "$ROOT/llm.sh" status 2>/dev/null | grep -x "running: $P pid=[0-9]*" >/dev/null || "$ROOT/llm.sh" switch "$P"
   LOCAL_LLM_API_KEY="$(cat "$ROOT/run/api-key")"; export LOCAL_LLM_API_KEY
+fi
+if [ -z "${LOCAL_LLM_REMOTE:-}" ] && [ -f "$ROOT/run/server.context" ]; then
+  CTX="$(cat "$ROOT/run/server.context")"
 fi
 LOCAL_LLM_V1="$LOCAL_LLM_HOST/v1"
 LOCAL_LLM_RUN_DIR="${LOCAL_LLM_RUN_DIR:-$ROOT/run}"

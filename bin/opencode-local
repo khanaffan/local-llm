@@ -8,7 +8,7 @@ P="${1:-fast}"; shift || true
 export OPENCODE_CONFIG="$ROOT/opencode.json"
 # helper requests (titles etc.) go to the resident model
 OVERRIDE="\"small_model\": \"local-llm/$ALIAS\""
-case "$P" in cand-*)
+case "$P" in cand-*|jang-*)
   OVERRIDE="$OVERRIDE, \"provider\": {\"local-llm\": {\"models\": {\"$ALIAS\": {
     \"name\": \"$ALIAS\", \"tool_call\": true, \"reasoning\": true,
     \"limit\": {\"context\": $CTX, \"output\": $MAX_OUT}

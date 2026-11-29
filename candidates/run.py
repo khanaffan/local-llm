@@ -163,7 +163,7 @@ def gate(client):
     return {"passed": True, "chat": True, "streaming_tool": True, "tool_result": True}
 
 
-def sample_memory():
+def sample_memory(pidfile=None):
     swap_text = subprocess.check_output(["sysctl", "-n", "vm.swapusage"], text=True)
     match = re.search(r"used\s*=\s*([\d.]+)([KMG])", swap_text)
     if not match:
@@ -172,7 +172,7 @@ def sample_memory():
     pressure = int(subprocess.check_output(
         ["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], text=True).strip())
     rss = 0
-    pidfile = ROOT / "run/server.pid"
+    pidfile = pidfile or ROOT / "run/server.pid"
     if pidfile.exists():
         pid = pidfile.read_text().strip()
         if pid.isdecimal():
@@ -183,9 +183,10 @@ def sample_memory():
 
 
 class MemoryMonitor:
-    def __init__(self, path):
+    def __init__(self, path, pidfile=None):
         self.path = path
-        self.first = sample_memory()
+        self.pidfile = pidfile
+        self.first = sample_memory(self.pidfile)
         self.peak = dict(self.first)
         self.stop = threading.Event()
         self.errors = []
@@ -200,7 +201,7 @@ class MemoryMonitor:
     def watch(self):
         while not self.stop.wait(2):
             try:
-                point = sample_memory()
+                point = sample_memory(self.pidfile)
             except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
                 self.errors.append(str(exc))
                 return
@@ -214,7 +215,7 @@ class MemoryMonitor:
     def __exit__(self, *exc):
         self.stop.set()
         self.thread.join()
-        point = sample_memory()
+        point = sample_memory(self.pidfile)
         for key in point:
             self.peak[key] = max(self.peak[key], point[key])
         save(self.path, {"baseline": self.first, "peak": self.peak,

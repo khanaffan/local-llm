@@ -2,7 +2,7 @@
 resolve_profile() {
   local name="$1"
   case "$name" in
-    fast|lite|medium|coder|smart|long|max)
+    fast|lite|medium|coder|smart|long|max|jang-coder|imodel|imodel-small)
       PROFILE_DIR="$ROOT/profiles"
       PROFILE_MANIFEST="$ROOT/manifest.json"
       ;;

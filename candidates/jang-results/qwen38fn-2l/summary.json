@@ -1,0 +1,171 @@
+{
+  "status": "measured",
+  "stages": {
+    "llamacpp_gate": {
+      "passed": true,
+      "chat": true,
+      "streaming_tool": true,
+      "tool_result": true
+    },
+    "llamacpp": {
+      "bench_samples": 9,
+      "long_recall": [
+        3,
+        3
+      ]
+    },
+    "gate": {
+      "passed": true,
+      "chat": true,
+      "streaming_tool": true,
+      "tool_result": true
+    },
+    "jang": {
+      "bench_samples": 9,
+      "long_recall": [
+        3,
+        3
+      ]
+    },
+    "smoke": {
+      "passed": 4,
+      "total": 6,
+      "results": [
+        {
+          "agent": "copilot",
+          "passed": true,
+          "exit_code": 0,
+          "test_exit_code": 0,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 70.08,
+          "fixture": "bugfix"
+        },
+        {
+          "agent": "opencode",
+          "passed": false,
+          "exit_code": 0,
+          "test_exit_code": 1,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 54.02,
+          "fixture": "bugfix"
+        },
+        {
+          "agent": "claude",
+          "passed": false,
+          "exit_code": 1,
+          "test_exit_code": 1,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 1.59,
+          "fixture": "bugfix"
+        },
+        {
+          "agent": "codex",
+          "passed": true,
+          "exit_code": 0,
+          "test_exit_code": 0,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 27.21,
+          "fixture": "bugfix"
+        },
+        {
+          "agent": "qwen",
+          "passed": true,
+          "exit_code": 0,
+          "test_exit_code": 0,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 76.33,
+          "fixture": "bugfix"
+        },
+        {
+          "agent": "aider",
+          "passed": true,
+          "exit_code": 0,
+          "test_exit_code": 0,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 8.28,
+          "fixture": "bugfix"
+        }
+      ]
+    },
+    "fixtures": {
+      "passed": 3,
+      "total": 6,
+      "results": [
+        {
+          "agent": "opencode",
+          "passed": false,
+          "exit_code": 0,
+          "test_exit_code": 1,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 130.9,
+          "fixture": "bugfix"
+        },
+        {
+          "agent": "copilot",
+          "passed": true,
+          "exit_code": 0,
+          "test_exit_code": 0,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 67.96,
+          "fixture": "bugfix"
+        },
+        {
+          "agent": "opencode",
+          "passed": false,
+          "exit_code": 0,
+          "test_exit_code": 1,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 95.2,
+          "fixture": "multi"
+        },
+        {
+          "agent": "copilot",
+          "passed": true,
+          "exit_code": 0,
+          "test_exit_code": 0,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 86.41,
+          "fixture": "multi"
+        },
+        {
+          "agent": "opencode",
+          "passed": false,
+          "exit_code": 0,
+          "test_exit_code": 1,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 236.76,
+          "fixture": "repair"
+        },
+        {
+          "agent": "copilot",
+          "passed": true,
+          "exit_code": 0,
+          "test_exit_code": 0,
+          "test_unchanged": true,
+          "timeout": false,
+          "secs": 69.99,
+          "fixture": "repair"
+        }
+      ]
+    },
+    "humaneval": {
+      "total": 164,
+      "passed": 160,
+      "errors": 0,
+      "median_secs": 12.085
+    }
+  },
+  "baseline_reused_from": "candidates/jang-results/qwen38fn-2l-runtime-blocked",
+  "restored_profile": "coder"
+}

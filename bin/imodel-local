@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Usage: imodel-local [--small] [--bim FILE.bim] [--itwin] [--all-tools] [--online] [copilot args...]
+# GitHub Copilot CLI (BYOK, offline by default) against the fine-tuned iModel/ECSQL model.
+#   --bim FILE   serve FILE through the cad-llm harness MCP server: the exact read-only tools and rules
+#                the model was trained with (needs the cad-llm repo: CAD_LLM_DIR, default ~/cad-llm)
+#   --itwin      add the itwin-tools MCP server (iTwin Platform: list iModels, run cloud ECSQL, download
+#                checkpoints via itwin_run_command; needs `itwin auth login`). Uses `itwin mcp` from PATH,
+#                else ITWIN_TOOLS_DIR/packages/mcp-server/dist/index.js
+#   --small      use the 4B student (profile imodel-small) instead of the 35B-A3B model (profile imodel)
+#   --all-tools  keep Copilot's built-in tools (shell, files, ...); by default only the MCP tools are
+#                offered, which keeps prompts ~4x smaller and matches the model's training
+#   --online     allow Copilot network access (sign-in, telemetry); iModel data then shares the process
+# CAD_LLM_DIR and ITWIN_TOOLS_DIR may be set in the environment or in profiles/imodel*.local.env.
+# Examples:
+#   bin/imodel-local --bim ~/models/plant.bim -p "Which categories have the most elements?"
+#   bin/imodel-local --itwin                         # interactive, browse iTwin Platform iModels
+set -euo pipefail
+P=imodel BIM= ITWIN=0 ALL_TOOLS=0 ONLINE=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --small) P=imodel-small; shift ;;
+    --bim) [ $# -ge 2 ] || { echo "error: --bim needs a file" >&2; exit 1; }; BIM="$2"; shift 2 ;;
+    --itwin) ITWIN=1; shift ;;
+    --all-tools) ALL_TOOLS=1; shift ;;
+    --online) ONLINE=1; shift ;;
+    *) break ;;
+  esac
+done
+[ -n "$BIM" ] || [ "$ITWIN" = 1 ] || { echo "error: give --bim FILE and/or --itwin (see header of $0)" >&2; exit 1; }
+if [ -n "$BIM" ]; then
+  [ -f "$BIM" ] || { echo "error: no such iModel: $BIM" >&2; exit 1; }
+  BIM="$(cd "$(dirname "$BIM")" && pwd)/$(basename "$BIM")"
+fi
+. "$(dirname "$0")/_common.sh" "$P"
+
+TOOLS=()
+SERVERS=()
+ALLOW=()  # read-only tools run without a prompt; itwin_run_command still asks
+if [ -n "$BIM" ]; then
+  CAD_LLM_DIR="${CAD_LLM_DIR:-$HOME/cad-llm}"
+  CAD_PY="$CAD_LLM_DIR/.venv/bin/python"
+  [ -x "$CAD_PY" ] || { echo "error: cad-llm venv not found at $CAD_LLM_DIR (set CAD_LLM_DIR)" >&2; exit 1; }
+  # --local-client: the model runs here, so restricted/ad-hoc iModels may be served; never traced.
+  # The first run on a file exports its schema catalog, which can take a while on large iModels.
+  SERVERS+=("$(PYTHONPATH="$CAD_LLM_DIR/python" "$CAD_PY" -m cad_llm.harness.mcp_server \
+    --db "$BIM" --local-client --print-config)")
+  TOOLS+=($(PYTHONPATH="$CAD_LLM_DIR/python" "$CAD_PY" -c \
+    'from cad_llm.harness.specs import mcp_tools; print(" ".join("imodel-" + t["name"] for t in mcp_tools()))'))
+  ALLOW+=(imodel)
+fi
+if [ "$ITWIN" = 1 ]; then
+  if command -v itwin >/dev/null; then
+    ITWIN_ENTRY='{"command": "itwin", "args": ["mcp"]}'
+  else
+    ITWIN_JS="${ITWIN_TOOLS_DIR:-}/packages/mcp-server/dist/index.js"
+    ITWIN_BIN="${ITWIN_TOOLS_DIR:-}/packages/cli/bin/itwin.js"
+    [ -n "${ITWIN_TOOLS_DIR:-}" ] && [ -f "$ITWIN_JS" ] && [ -x "$ITWIN_BIN" ] \
+      || { echo "error: itwin not on PATH; set ITWIN_TOOLS_DIR to a built itwin-tools checkout" >&2; exit 1; }
+    # the MCP server shells out to the CLI; point it at the checkout's CLI
+    ITWIN_ENTRY="$(python3 -c 'import json, sys
+print(json.dumps({"command": "node", "args": [sys.argv[1]], "env": {"ITWIN_CLI_PATH": sys.argv[2]}}))' \
+      "$ITWIN_JS" "$ITWIN_BIN")"
+  fi
+  SERVERS+=("$(python3 -c 'import json, sys
+print(json.dumps({"mcpServers": {"itwin": {"type": "local", **json.loads(sys.argv[1]), "tools": ["*"]}}}))' \
+    "$ITWIN_ENTRY")")
+  for t in auth_status itwins_list itwins_get imodels_list imodels_get changesets_list named_versions_list \
+           imodel_query_run imodel_query_get run_command; do TOOLS+=("itwin-itwin_$t"); done
+  for t in auth_status itwins_list itwins_get imodels_list imodels_get changesets_list named_versions_list \
+           imodel_query_run imodel_query_get; do ALLOW+=("itwin(itwin_$t)"); done
+fi
+MCP_CONFIG="$(python3 -c 'import json, sys
+print(json.dumps({"mcpServers": {k: v for s in sys.argv[1:] for k, v in json.loads(s)["mcpServers"].items()}}))' \
+  "${SERVERS[@]}")"
+
+export COPILOT_PROVIDER_TYPE=openai
+export COPILOT_PROVIDER_BASE_URL="$LOCAL_LLM_V1"
+export COPILOT_PROVIDER_API_KEY="$LOCAL_LLM_API_KEY"
+export COPILOT_MODEL="$ALIAS"
+export COPILOT_PROVIDER_MAX_OUTPUT_TOKENS=$MAX_OUT
+export COPILOT_PROVIDER_MAX_PROMPT_TOKENS=$MAX_PROMPT
+[ "$ONLINE" = 1 ] || export COPILOT_OFFLINE=true
+[ "$ALL_TOOLS" = 0 ] || TOOLS=()
+AVAILABLE=(); [ ${#TOOLS[@]} -eq 0 ] || AVAILABLE=(--available-tools "${TOOLS[@]}")
+AVAILABLE+=(--allow-tool "${ALLOW[@]}")
+# MCP instructions carry the rules the model was trained with (cad-llm --local-client).
+exec copilot --disable-builtin-mcps --additional-mcp-config "$MCP_CONFIG" --allow-all-mcp-server-instructions \
+  ${AVAILABLE[@]+"${AVAILABLE[@]}"} "$@"

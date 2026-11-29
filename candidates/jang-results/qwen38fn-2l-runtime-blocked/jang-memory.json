@@ -1,0 +1,15 @@
+{
+  "baseline": {
+    "swap_mib": 124.81,
+    "pressure": 1,
+    "rss_mib": 0
+  },
+  "peak": {
+    "swap_mib": 124.81,
+    "pressure": 1,
+    "rss_mib": 315.9375
+  },
+  "swap_growth_mib": 0,
+  "qualified": true,
+  "errors": []
+}

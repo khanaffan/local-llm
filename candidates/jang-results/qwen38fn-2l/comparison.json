@@ -1,0 +1,40 @@
+{
+  "llamacpp": {
+    "peak_rss_gib": 61.269500732421875,
+    "swap_growth_mib": 0,
+    "memory_qualified": true,
+    "http_bench": {
+      "512": {
+        "median_end_to_end_tps": 45.96094518050349,
+        "median_ttft_secs": 0.4701006249815691
+      },
+      "8192": {
+        "median_end_to_end_tps": 17.505768626184764,
+        "median_ttft_secs": 9.257953583000926
+      },
+      "30000": {
+        "median_end_to_end_tps": 4.992284559841204,
+        "median_ttft_secs": 45.323342292016605
+      }
+    }
+  },
+  "jang": {
+    "peak_rss_gib": 54.75032043457031,
+    "swap_growth_mib": 3.569999999999993,
+    "memory_qualified": false,
+    "http_bench": {
+      "512": {
+        "median_end_to_end_tps": 53.68511296584411,
+        "median_ttft_secs": 0.3696699580177665
+      },
+      "8192": {
+        "median_end_to_end_tps": 24.842836708734364,
+        "median_ttft_secs": 5.318401124997763
+      },
+      "30000": {
+        "median_end_to_end_tps": 9.211458258038814,
+        "median_ttft_secs": 22.753065124998102
+      }
+    }
+  }
+}

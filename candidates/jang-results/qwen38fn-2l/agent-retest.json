@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-28",
+  "profile": "jang-coder",
+  "alias": "local-jang-coder",
+  "runtime": "vmlx 1.6.82",
+  "method": "Scratch-only sandboxed fixtures through the real wrappers with LOCAL_LLM_ALLOW_UNSUPPORTED=1. A temporary localhost proxy recorded request bodies and response chunks; credentials were not recorded. Original fixture tests were checked unchanged.",
+  "unmodified_protocol": [
+    {
+      "agent": "claude",
+      "fixture": "bugfix",
+      "passed": false,
+      "exit_code": 1,
+      "test_exit_code": 1,
+      "secs": 1.14,
+      "error": "HTTP 400: qwen4_exp does not support native thinking_mode='adaptive'",
+      "request_thinking": {"type": "adaptive", "display": "omitted"}
+    },
+    {
+      "agent": "opencode",
+      "fixture": "bugfix",
+      "passed": false,
+      "exit_code": 0,
+      "test_exit_code": 1,
+      "secs": 40.37,
+      "error": "OpenCode treats the initial empty-name tool-call chunk as an unavailable tool, even though a later chunk supplies the valid name.",
+      "observed_tool_names_in_later_chunks": ["bash", "bash", "read", "glob"]
+    }
+  ],
+  "claude_controls": [
+    {
+      "control": "CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING=1",
+      "passed": false,
+      "result": "The captured request still contained adaptive thinking; HTTP 400."
+    },
+    {
+      "control": "CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING=1 and MAX_THINKING_TOKENS=4096",
+      "passed": false,
+      "secs": 0.92,
+      "result": "The captured request still contained adaptive thinking; HTTP 400."
+    },
+    {
+      "control": "--settings '{\"alwaysThinkingEnabled\":false}'",
+      "passed": false,
+      "secs": 151.23,
+      "result": "Thinking was absent from the request, bypassing the first error. The stream then failed with TemplateError: System message must be at the beginning. Subsequent retries received HTTP 500.",
+      "observed_message_roles": ["user", "system"]
+    }
+  ],
+  "opencode_diagnostic_only": {
+    "change": "The temporary proxy buffered an empty-name tool-call opening chunk and attached its ID and type to the later named chunk of the same index. Model output, arguments, prompts, and tools were not substituted.",
+    "results": [
+      {"fixture": "bugfix", "passed": true, "exit_code": 0, "test_exit_code": 0, "test_unchanged": true, "secs": 45.74},
+      {"fixture": "multi", "passed": true, "exit_code": 0, "test_exit_code": 0, "test_unchanged": true, "secs": 45.95},
+      {"fixture": "repair", "passed": true, "exit_code": 0, "test_exit_code": 0, "test_unchanged": true, "secs": 39.32}
+    ],
+    "production_fix_installed": false
+  },
+  "conclusion": "Both default failures reproduced. OpenCode has a vMLX/client streaming compatibility issue, not missing model tool names. Claude has adaptive-thinking and later-system-message template incompatibilities. Neither wrapper is newly qualified.",
+  "restored_profile": "coder",
+  "diagnostic_proxy_stopped": true
+}
