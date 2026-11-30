@@ -68,5 +68,13 @@ fi
 LOCAL_LLM_V1="$LOCAL_LLM_HOST/v1"
 LOCAL_LLM_RUN_DIR="${LOCAL_LLM_RUN_DIR:-$ROOT/run}"
 # prompt + output must fit the server context (CTX)
-MAX_OUT=8192
+if [ -n "${LOCAL_LLM_MAX_OUT:-}" ]; then
+  MAX_OUT="$LOCAL_LLM_MAX_OUT"
+elif [ "$AGENT" = claude ] && [ -n "${CLAUDE_CODE_MAX_OUTPUT_TOKENS:-}" ]; then
+  MAX_OUT="$CLAUDE_CODE_MAX_OUTPUT_TOKENS"
+else
+  MAX_OUT="${MAX_OUT:-8192}"
+fi
+[[ "$MAX_OUT" =~ ^[0-9]+$ ]] && [ "$MAX_OUT" -gt 0 ] && [ "$MAX_OUT" -lt "$CTX" ] \
+  || { echo "error: MAX_OUT ($MAX_OUT) must be a positive integer less than CTX ($CTX)" >&2; exit 1; }
 MAX_PROMPT=$((CTX - MAX_OUT))

@@ -124,6 +124,27 @@ printf 'limits: %s %s\\n' "$CTX" "$MAX_PROMPT"
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("limits: 32768 24576", result.stdout)
 
+    def test_wrappers_allow_max_out_override_and_validate(self):
+        (self.root / "run/server.context").write_text("131072\n")
+        result = self.shell("""
+export LOCAL_LLM_PRESTARTED=1
+export LOCAL_LLM_MAX_OUT=32768
+curl() { printf '%s\\n' '{"data":[{"id":"local-fast"}]}'; }
+. "$ROOT/bin/_common.sh" fast
+printf 'limits: %s %s %s\\n' "$CTX" "$MAX_OUT" "$MAX_PROMPT"
+""")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("limits: 131072 32768 98304", result.stdout)
+
+        bad = self.shell("""
+export LOCAL_LLM_PRESTARTED=1
+export LOCAL_LLM_MAX_OUT=131072
+curl() { printf '%s\\n' '{"data":[{"id":"local-fast"}]}'; }
+. "$ROOT/bin/_common.sh" fast
+""")
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("MAX_OUT", bad.stderr)
+
     def test_start_passes_settings_to_servers_and_records_them(self):
         for profile, effort, context_flag, effort_flag in (
             ("fast", "high", "-c\n32768", "--reasoning-effort\nhigh"),
