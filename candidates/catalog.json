@@ -107,5 +107,37 @@
     "context": 32768,
     "thinking": true,
     "sampling": "--temp 1.0 --top-p 0.95 --top-k 0 --min-p 0"
+  },
+  "cand-flint-40b": {
+    "repo": "RecursiveSI/flint-int4-gguf",
+    "model": "Recursive-Flint-40B-A2.5B",
+    "quant": "q4_1",
+    "wave": 1,
+    "thinking": true,
+    "sampling": "--temp 0.6 --top-p 0.95 --top-k 20 --min-p 0"
+  },
+  "cand-granite42-30b": {
+    "repo": "ibm-granite/granite-4.2-30b-GGUF",
+    "model": "Granite-4.2-30B",
+    "quant": "Q6_K",
+    "wave": 1,
+    "thinking": true,
+    "sampling": "--temp 0.6 --top-p 0.95 --top-k 20 --min-p 0"
+  },
+  "cand-nemo35-bolt": {
+    "repo": "unsloth/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-GGUF",
+    "model": "Nemotron-3.5-Bolt-74B-A9B",
+    "quant": "UD-Q4_K_XL",
+    "wave": 2,
+    "thinking": true,
+    "sampling": "--temp 1.0 --top-p 1.0 --top-k 0 --min-p 0"
+  },
+  "cand-mistral-s4": {
+    "repo": "unsloth/Mistral-Small-4-119B-2603-GGUF",
+    "model": "Mistral-Small-4-119B-2603",
+    "quant": "MXFP4_MOE",
+    "wave": 2,
+    "thinking": true,
+    "sampling": "--temp 0.15 --top-p 1.0 --top-k 0 --min-p 0"
   }
 }

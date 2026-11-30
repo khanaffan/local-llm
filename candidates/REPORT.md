@@ -19,6 +19,10 @@ live in `candidates/results/<id>/`; pinned sources and licenses are in `manifest
 | cand-qwen38fn-gsq | 2 | 83.6 | 131072 | PASS | 47.0 | Deep | 163/164 = 99.4% (97-100%) | 11.3 | 0/0 | 6/6 | 6/6 | 3/3 @ 100,125, 3/3 @ 100,125 | 71.0 | 0.0 | Keep as alternate |
 | cand-glm45-air | 2 | 67.7 | 131072 | - | - | unmeasured | - | - | - | - | - | - | - | - | Opt-in (not run) |
 | cand-ds-v4-flash | 3 | 90.9 | 32768 | - | - | unmeasured | - | - | - | - | - | - | - | - | Opt-in (not run) |
+| cand-flint-40b | 1 | 26.0 | 131072 | PASS | 134.1 | Fast | - | - | - | 6/6 | 5/6 | - | 34.9 | 0.0 | Pending |
+| cand-granite42-30b | 1 | 24.0 | 131072 | PASS | 18.7 | Deep | - | - | - | 6/6 | 6/6 | - | 67.4 | 1.2 | Pending |
+| cand-nemo35-bolt | 2 | 50.2 | 131072 | PASS | 38.5 | Deep | - | - | - | 6/6 | 6/6 | - | 58.1 | 0.0 | Pending |
+| cand-mistral-s4 | 2 | 71.8 | 131072 | PASS | 67.4 | Balanced | - | - | - | 2/6 | 1/6 | - | 70.5 | 0.0 | Pending |
 
 ## Evidence and interpretation
 
@@ -48,6 +52,10 @@ throughout measured stages. Blocked infrastructure runs are not model rejections
 - **cand-qwen38fn-gsq** (Qwen3.8-Flash-Next (GSQ-RCO), IQ3_S): agentic coding, debugging, 100k recall. Promotion requires a matched incumbent run; no automatic profile changes.
 - **cand-glm45-air** (GLM-4.5-Air, UD-Q4_K_XL): no qualified use-case label yet. Optional candidate.
 - **cand-ds-v4-flash** (DeepSeek-V4-Flash-0731, UD-IQ2_XXS): no qualified use-case label yet. Experimental.
+- **cand-flint-40b** (Recursive-Flint-40B-A2.5B, q4_1): no qualified use-case label yet. Full pipeline not completed.
+- **cand-granite42-30b** (Granite-4.2-30B, Q6_K): no qualified use-case label yet. Full pipeline not completed.
+- **cand-nemo35-bolt** (Nemotron-3.5-Bolt-74B-A9B, UD-Q4_K_XL): no qualified use-case label yet. Full pipeline not completed.
+- **cand-mistral-s4** (Mistral-Small-4-119B-2603, MXFP4_MOE): no qualified use-case label yet. Full pipeline not completed.
 
 ## Historical incumbents (not matched candidate runs)
 

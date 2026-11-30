@@ -275,5 +275,101 @@
     "bytes": 90860736928,
     "license": "mit",
     "source_card": "https://huggingface.co/unsloth/DeepSeek-V4-Flash-0731-GGUF/blob/fbbb5b93fb787c21338159b0af3318bb3f4d9768/README.md"
+  },
+  "cand-flint-40b": {
+    "repo": "RecursiveSI/flint-int4-gguf",
+    "model": "Recursive-Flint-40B-A2.5B",
+    "quant": "q4_1",
+    "wave": 1,
+    "thinking": true,
+    "sampling": "--temp 0.6 --top-p 0.95 --top-k 20 --min-p 0",
+    "revision": "9c47151036bc2c34331142dda04488bceab2bc9f",
+    "files": [
+      {
+        "file": "flint-int4-q4_1.gguf",
+        "bytes": 25992966976,
+        "sha256": "43c07baccdba42eb7528a9630ee15699b1942c297291dc1b39a061f508ee1a4b"
+      }
+    ],
+    "bytes": 25992966976,
+    "license": "apache-2.0",
+    "source_card": "https://huggingface.co/RecursiveSI/flint-int4-gguf/blob/9c47151036bc2c34331142dda04488bceab2bc9f/README.md"
+  },
+  "cand-granite42-30b": {
+    "repo": "ibm-granite/granite-4.2-30b-GGUF",
+    "model": "Granite-4.2-30B",
+    "quant": "Q6_K",
+    "wave": 1,
+    "thinking": true,
+    "sampling": "--temp 0.6 --top-p 0.95 --top-k 20 --min-p 0",
+    "revision": "27b350a791e81d9a4d1ddca1c49282e9ec533768",
+    "files": [
+      {
+        "file": "granite-4.2-30b-Q6_K.gguf",
+        "bytes": 24021365472,
+        "sha256": "3e80cc9aa7e5613f4b2225f8813704cefefd2afdecf90295f6149a8621c644dd"
+      }
+    ],
+    "bytes": 24021365472,
+    "license": "apache-2.0",
+    "source_card": "https://huggingface.co/ibm-granite/granite-4.2-30b-GGUF/blob/27b350a791e81d9a4d1ddca1c49282e9ec533768/README.md"
+  },
+  "cand-nemo35-bolt": {
+    "repo": "unsloth/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-GGUF",
+    "model": "Nemotron-3.5-Bolt-74B-A9B",
+    "quant": "UD-Q4_K_XL",
+    "wave": 2,
+    "thinking": true,
+    "sampling": "--temp 1.0 --top-p 1.0 --top-k 0 --min-p 0",
+    "revision": "34841e360524d421c564cc3ed247aa04a865473b",
+    "files": [
+      {
+        "file": "UD-Q4_K_XL/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-UD-Q4_K_XL-00001-of-00003.gguf",
+        "bytes": 7876160,
+        "sha256": "d6f33b5e8a49ea57a0a3ae922dfd0b3033a19429993d3215fc4992f4270aa2df"
+      },
+      {
+        "file": "UD-Q4_K_XL/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-UD-Q4_K_XL-00002-of-00003.gguf",
+        "bytes": 49524981280,
+        "sha256": "93c8485db6f9e9d26085acc368ca3b0993a36aa870e8f8b7748c1fbd174c6276"
+      },
+      {
+        "file": "UD-Q4_K_XL/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-UD-Q4_K_XL-00003-of-00003.gguf",
+        "bytes": 686620928,
+        "sha256": "f97b7a5443b3f77150a1bf7bac6c00862411ee2f26b7bf57a599fb61dbe867df"
+      }
+    ],
+    "bytes": 50219478368,
+    "license": "other",
+    "source_card": "https://huggingface.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-GGUF/blob/34841e360524d421c564cc3ed247aa04a865473b/README.md"
+  },
+  "cand-mistral-s4": {
+    "repo": "unsloth/Mistral-Small-4-119B-2603-GGUF",
+    "model": "Mistral-Small-4-119B-2603",
+    "quant": "MXFP4_MOE",
+    "wave": 2,
+    "thinking": true,
+    "sampling": "--temp 0.15 --top-p 1.0 --top-k 0 --min-p 0",
+    "revision": "bd93c721735aa32c035c0f19e738cb3371fd56ff",
+    "files": [
+      {
+        "file": "MXFP4_MOE/Mistral-Small-4-119B-2603-MXFP4_MOE-00001-of-00003.gguf",
+        "bytes": 7875616,
+        "sha256": "a46511af19832459a6a967c5a259d5b824c808017d33683d281fa0144c690009"
+      },
+      {
+        "file": "MXFP4_MOE/Mistral-Small-4-119B-2603-MXFP4_MOE-00002-of-00003.gguf",
+        "bytes": 48912374208,
+        "sha256": "89ab81ea411fff16829a2b79632225f844ca4b4386d5c5d25f1bc7d8d418a484"
+      },
+      {
+        "file": "MXFP4_MOE/Mistral-Small-4-119B-2603-MXFP4_MOE-00003-of-00003.gguf",
+        "bytes": 22892579360,
+        "sha256": "492313b6d897651cf917968d2e3b5ee66793a20cb35144752ffe7ca560679743"
+      }
+    ],
+    "bytes": 71812829184,
+    "license": "apache-2.0",
+    "source_card": "https://huggingface.co/unsloth/Mistral-Small-4-119B-2603-GGUF/blob/bd93c721735aa32c035c0f19e738cb3371fd56ff/README.md"
   }
 }

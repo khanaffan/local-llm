@@ -158,6 +158,32 @@ and are not a measured total-memory saving. The two-problem HumanEval difference
 statistically meaningful. The comparison harness is described in
 [candidates/README.md](candidates/README.md#jang-versus-the-current-coder).
 
+### Late-2026 runtime & candidate experiments (November 30, 2026)
+
+Upgraded Homebrew `llama.cpp` to **1.1.0 (build 12774, commit `171527522`, `ggml 1.1.1`)** on
+macOS 27.2.1, installed official **`vllm-metal v0.34.0`**, and added four late-2026 candidates to
+[candidates/REPORT.md](candidates/REPORT.md) (`gate`, `bench`, 6-agent `smoke`, and `fixtures`;
+HumanEval and 100k recall pending):
+
+| Candidate | Weights | Decode tok/s (`llama-bench`) | Gate | Smoke | Fixtures | Peak RSS / Swap |
+|---|---:|---:|---|---|---|---|
+| `cand-flint-40b` (Recursive Flint 40B-A2.5B, `q4_1`) | 26.0 GB | **134.1** (Fast) | PASS | 6/6 | 5/6 | 34.9 GiB / 0 MiB |
+| `cand-nemo35-bolt` (Nemotron 3.5 Bolt 74B-A9B, `UD-Q4_K_XL`) | 50.2 GB | 38.5 (Deep) | PASS | 6/6 | 6/6 | 58.1 GiB / 0 MiB |
+| `cand-granite42-30b` (Granite 4.2 30B, `Q6_K`) | 24.0 GB | 18.7 (Deep) | PASS | 6/6 | 6/6 | 67.4 GiB / 1.2 MiB |
+| `cand-mistral-s4` (Mistral Small 4 119B-A6.5B, `MXFP4_MOE`) | 71.8 GB | 67.4 (Balanced) | PASS | 2/6 | 1/6 | 70.5 GiB / 0 MiB |
+
+**Recursive Flint 3-way comparison** (same 133-token coding prompt → 512 tokens, `temp=0`, M5 Max):
+
+| Runtime | Weights | Startup | Decode tok/s | Effective HTTP tok/s (wall) | Notes |
+|---|---|---:|---:|---:|---|
+| Direct `mlx_lm` | `RecursiveSI/flint-int4` (MLX INT4, 21 GiB) | — | **141.8** | — | 22.78 GB peak mem; cold prompt 145.1 tok/s |
+| `llama-server v1.1.0` | `flint-int4-q4_1.gguf` (GGUF Q4_1, 26 GB) | **4.5 s** | 133.6 | **130.3** (3.93 s) | Prompt 1,315.5 tok/s; fastest over HTTP |
+| `vllm-metal v0.34.0` | `RecursiveSI/flint-int4` (MLX INT4, 21 GiB) | 24.2 s | — | 104.7 (4.89 s) | Continuous batching & `/v1/messages` |
+
+**Shared-GGUF runtime check (`Qwen3-Coder-30B-A3B-Instruct-Q6_K.gguf`, 256 tokens, `temp=0`):**
+- `llama-server v1.1.0`: **130.6 tok/s** decode (2.04 s wall); **`--spec-type ngram-simple`** reached **136.7 tok/s** (1.95 s wall, 20/37 draft tokens accepted). Forced named `tool_choice` did not override the model's tool selection on this checkpoint.
+- `vllm-metal v0.34.0`: **54.6 tok/s** effective (4.68 s wall, 37.2 s startup); both OpenAI `auto` tool calling and Anthropic `/v1/messages` `tool_use` passed.
+
 **Which one for coding?** `coder` is the strongest coding model here; `medium` (Gemma 4) is
 the default: ~99 tok/s and 97.6% HumanEval in a 23 GB download; `lite` (Nemotron Lightning)
 is the fastest thinking model (~106 tok/s) and passed every agent and fixture test, with lower

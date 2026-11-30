@@ -1,0 +1,66 @@
+{
+  "passed": 2,
+  "total": 6,
+  "results": [
+    {
+      "agent": "copilot",
+      "passed": false,
+      "exit_code": 1,
+      "test_exit_code": 1,
+      "test_unchanged": true,
+      "timeout": false,
+      "secs": 16.74,
+      "fixture": "bugfix"
+    },
+    {
+      "agent": "opencode",
+      "passed": true,
+      "exit_code": 0,
+      "test_exit_code": 0,
+      "test_unchanged": true,
+      "timeout": false,
+      "secs": 26.93,
+      "fixture": "bugfix"
+    },
+    {
+      "agent": "claude",
+      "passed": false,
+      "exit_code": 1,
+      "test_exit_code": 1,
+      "test_unchanged": true,
+      "timeout": false,
+      "secs": 179.06,
+      "fixture": "bugfix"
+    },
+    {
+      "agent": "codex",
+      "passed": false,
+      "exit_code": 1,
+      "test_exit_code": 1,
+      "test_unchanged": true,
+      "timeout": false,
+      "secs": 25.01,
+      "fixture": "bugfix"
+    },
+    {
+      "agent": "qwen",
+      "passed": false,
+      "exit_code": 1,
+      "test_exit_code": 1,
+      "test_unchanged": true,
+      "timeout": false,
+      "secs": 116.8,
+      "fixture": "bugfix"
+    },
+    {
+      "agent": "aider",
+      "passed": true,
+      "exit_code": 0,
+      "test_exit_code": 0,
+      "test_unchanged": true,
+      "timeout": false,
+      "secs": 4.13,
+      "fixture": "bugfix"
+    }
+  ]
+}
