@@ -29,3 +29,5 @@ __pycache__/
 profiles/*.local.env
 candidates/profiles/*.local.env
 candidates/results/*/home/
+eval/horse_editor/outputs/*/app/node_modules/
+eval/horse_editor/outputs/*/app/dist/
