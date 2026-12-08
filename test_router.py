@@ -299,11 +299,20 @@ class RouterTests(unittest.TestCase):
         q4 = models["qwen4"]
         self.assertEqual(q4["id"], "local-qwen4")
         self.assertEqual(q4["min_context_length"], 16384)
-        self.assertEqual(q4["max_context_length"], 131072)
-        self.assertEqual(q4["context_options"], [16384, 32768, 65536, 131072])
+        self.assertEqual(q4["default_context_length"], 131072)
+        self.assertEqual(q4["max_context_length"], 262144)
+        self.assertEqual(q4["context_options"], [16384, 32768, 65536, 131072, 204800, 262144])
         self.assertEqual(q4["effort_options"], ["low", "high", "xhigh"])
         self.assertEqual(q4["default_effort"], "high")
         self.assertFalse(q4["loaded"])
+
+        # Default qwen4 starts at 131072, while 204800 (200k) is accepted on demand
+        status, _, data = self.request("POST", "/v1/switch", {"model": "qwen4"})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(data)["context"], 131072)
+        status, _, data = self.request("POST", "/v1/switch", {"model": "qwen4@204800"})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(data)["context"], 204800)
 
         # Single model detail endpoint works by profile or alias
         status, _, detail = self.request("GET", "/v1/models/qwen4")

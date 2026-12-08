@@ -64,6 +64,7 @@ class Profile:
     name: str
     backend: str
     alias: str
+    default_ctx: int
     max_ctx: int
     model_file: str
     model_dir: str
@@ -101,11 +102,11 @@ def load_profiles(root: Path) -> dict[str, Profile]:
 ROOT="$1"; shift
 for p in "$@"; do
   BACKEND=llama.cpp; MODEL_FILE=; MODEL_DIR=; CHAT_TEMPLATE=; EXTRA_ARGS=
-  CTX=; ALIAS=; DESC=; CACHE_K=f16; CACHE_V=f16
+  CTX=; MAX_CTX=; ALIAS=; DESC=; CACHE_K=f16; CACHE_V=f16
   . "$ROOT/profiles/$p.env"
   [ ! -f "$ROOT/profiles/$p.local.env" ] || . "$ROOT/profiles/$p.local.env"
-  printf '%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0' \
-    "$p" "$BACKEND" "$ALIAS" "$CTX" "$MODEL_FILE" "$MODEL_DIR" \
+  printf '%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0' \
+    "$p" "$BACKEND" "$ALIAS" "$CTX" "${MAX_CTX:-$CTX}" "$MODEL_FILE" "$MODEL_DIR" \
     "$CHAT_TEMPLATE" "$CACHE_K" "$CACHE_V" "$EXTRA_ARGS" "$DESC"
 done
 '''
@@ -118,13 +119,16 @@ done
     if fields and fields[-1] == "":
         fields.pop()
     result: dict[str, Profile] = {}
-    for i in range(0, len(fields), 11):
-        name, backend, alias, ctx_s, model_file, model_dir, chat_tmpl, cache_k, cache_v, extra_args, desc = fields[i:i + 11]
+    for i in range(0, len(fields), 12):
+        name, backend, alias, ctx_s, max_ctx_s, model_file, model_dir, chat_tmpl, cache_k, cache_v, extra_args, desc = fields[i:i + 12]
+        default_ctx = int(ctx_s)
+        max_ctx = max(default_ctx, int(max_ctx_s))
         result[name] = Profile(
             name=name,
             backend=backend,
             alias=alias,
-            max_ctx=int(ctx_s),
+            default_ctx=default_ctx,
+            max_ctx=max_ctx,
             model_file=model_file,
             model_dir=model_dir,
             chat_template=chat_tmpl,
@@ -170,7 +174,7 @@ def profile_default_effort(profile: Profile) -> str | None:
 
 
 def context_options_for(max_ctx: int) -> list[int]:
-    opts = [c for c in (16384, 32768, 65536, 131072, 262144) if c <= max_ctx]
+    opts = [c for c in (16384, 32768, 65536, 131072, 204800, 262144) if c <= max_ctx]
     if max_ctx not in opts:
         opts.append(max_ctx)
     return opts
@@ -186,7 +190,7 @@ def model_object(p: Profile, loaded: dict[str, Any] | None) -> dict[str, Any]:
         "backend": p.backend,
         "description": p.desc,
         "min_context_length": MIN_CTX,
-        "default_context_length": p.max_ctx,
+        "default_context_length": p.default_ctx,
         "max_context_length": p.max_ctx,
         "context_options": context_options_for(p.max_ctx),
         "effort_options": list(EFFORT_OPTIONS.get(p.name, ())),
@@ -272,7 +276,8 @@ class BackendManager:
             base = self._profile_cache
         return {
             name: Profile(
-                name=p.name, backend=p.backend, alias=p.alias, max_ctx=p.max_ctx,
+                name=p.name, backend=p.backend, alias=p.alias,
+                default_ctx=p.default_ctx, max_ctx=p.max_ctx,
                 model_file=p.model_file, model_dir=p.model_dir, chat_template=p.chat_template,
                 cache_k=p.cache_k, cache_v=p.cache_v, extra_args=p.extra_args, desc=p.desc,
                 available=_is_profile_available(self.root, p.backend, p.model_file, p.model_dir),
@@ -321,7 +326,7 @@ class BackendManager:
         elif default_ctx_from_loaded is not None:
             ctx = default_ctx_from_loaded
         else:
-            ctx = profile.max_ctx
+            ctx = profile.default_ctx
 
         if isinstance(ctx, bool) or not isinstance(ctx, int) or ctx < MIN_CTX or ctx > profile.max_ctx:
             raise RequestError(

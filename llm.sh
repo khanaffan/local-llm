@@ -63,11 +63,13 @@ read_profile() {
   resolve_profile "$p" || return 1
   # shellcheck disable=SC1090
   BACKEND=llama.cpp; MODEL_FILE=; MODEL_DIR=; CHAT_TEMPLATE=; EXTRA_ARGS=
-  CTX=; ALIAS=; DESC=; CACHE_K=; CACHE_V=; MIN_RAM_GB=; UNSUPPORTED_AGENTS=
+  CTX=; MAX_CTX=; ALIAS=; DESC=; CACHE_K=; CACHE_V=; MIN_RAM_GB=; UNSUPPORTED_AGENTS=
   . "$PROFILE_DIR/$p.env"
   # optional per-machine overrides (git-ignored), e.g. CTX=65536 on smaller Macs
   # shellcheck disable=SC1090
   [ ! -f "$PROFILE_DIR/$p.local.env" ] || . "$PROFILE_DIR/$p.local.env"
+  MAX_CTX="${MAX_CTX:-$CTX}"
+  [ "$MAX_CTX" -ge "$CTX" ] || MAX_CTX="$CTX"
 }
 
 set_cli_effort() {
@@ -101,8 +103,8 @@ load_profile() {
   if [ -n "$ctx_override" ]; then
     [[ "$ctx_override" =~ ^[0-9]{1,9}$ ]] || die "context must be a whole number of tokens (at most 9 digits)"
     local ctx_value=$((10#$ctx_override))
-    [ "$ctx_value" -ge 16384 ] && [ "$ctx_value" -le "$CTX" ] \
-      || die "context must be between 16384 and $CTX tokens for $p"
+    [ "$ctx_value" -ge 16384 ] && [ "$ctx_value" -le "$MAX_CTX" ] \
+      || die "context must be between 16384 and $MAX_CTX tokens for $p"
     CTX="$ctx_value"
   fi
 
@@ -258,7 +260,7 @@ PY
 choose_context() {
   local max="$1" default="$2" index=0 choice candidate
   local options=()
-  for candidate in 16384 32768 65536 131072 262144; do
+  for candidate in 16384 32768 65536 131072 204800 262144; do
     if [ "$candidate" -le "$max" ]; then options+=("$candidate"); fi
   done
   if [[ " ${options[*]} " != *" $max "* ]]; then options+=("$max"); fi
@@ -332,7 +334,7 @@ cmd_menu() {
   [ "$choice" -le "${#PROFILES[@]}" ] || die "choose a listed model option"
   p="${PROFILES[$((choice - 1))]}"
   read_profile "$p"
-  choose_context "$CTX" "$CTX"
+  choose_context "$MAX_CTX" "$CTX"
   choose_effort "$p"
   echo "Starting $p at $CONTEXT_CHOICE tokens (effort: $EFFORT_CHOICE)"
   cmd_switch "$p" "$CONTEXT_CHOICE" "$EFFORT_CHOICE"
