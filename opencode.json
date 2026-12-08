@@ -41,6 +41,15 @@
             "output": 8192
           }
         },
+        "local-qwen4": {
+          "name": "Qwen4-35B-A3B (qwen4)",
+          "tool_call": true,
+          "reasoning": true,
+          "limit": {
+            "context": 131072,
+            "output": 8192
+          }
+        },
         "local-coder": {
           "name": "Qwen3.8-Flash-Next (coder)",
           "tool_call": true,

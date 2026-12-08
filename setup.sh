@@ -3,7 +3,7 @@
 #
 #   ./setup.sh                      interactive: checks your Mac, recommends models, asks
 #   ./setup.sh --recommended        download every model that fits your RAM, no questions
-#   ./setup.sh --models fast,medium download exactly these (fast|lite|medium|coder|smart|long|max|all|none)
+#   ./setup.sh --models fast,medium download exactly these (fast|lite|medium|qwen4|coder|smart|long|max|all|none)
 #   ./setup.sh --models jang-coder  experimental JANG/MLX model; also installs the vMLX runtime
 #   options: --no-agents  skip installing coding agents into tools/
 #            --no-test    skip the final test chat
@@ -77,7 +77,7 @@ fi
 say "Models"
 RECOMMENDED=""
 printf '  %-10s %-9s %-8s %s\n' PROFILE DOWNLOAD MIN_RAM DESCRIPTION
-for p in fast lite medium coder smart long max jang-coder; do
+for p in fast lite medium qwen4 coder smart long max jang-coder; do
   bytes=$(python3 -c "import json;m=json.load(open('manifest.json'));print(sum(f['bytes'] for f in m[m['$p'].get('same_file_as','$p')]['files']))")
   min=$(prof $p MIN_RAM_GB)
   dl="$(gb $bytes)"
@@ -101,10 +101,10 @@ case "$MODE" in
       MODELS="$RECOMMENDED"
     fi ;;
 esac
-[ "$MODELS" = all ] && MODELS="fast lite medium coder smart"
+[ "$MODELS" = all ] && MODELS="fast lite medium qwen4 coder smart"
 [ "$MODELS" = none ] && MODELS=""
 for p in $MODELS; do
-  case $p in fast|lite|medium|coder|smart|long|max|jang-coder) ;; *) die "unknown model '$p' (fast|lite|medium|coder|smart|long|max|jang-coder|all|none)";; esac
+  case $p in fast|lite|medium|qwen4|coder|smart|long|max|jang-coder) ;; *) die "unknown model '$p' (fast|lite|medium|qwen4|coder|smart|long|max|jang-coder|all|none)";; esac
   [ "$p" != max ] || warn "max is experimental: on 128 GB, raise the GPU limit before loading (see README); excluded from all/recommended"
   [ "$p" != jang-coder ] || warn "jang-coder is experimental (vMLX backend; Claude Code and OpenCode unsupported); excluded from all/recommended"
   [ "$RAM_GB" -ge "$(prof $p MIN_RAM_GB)" ] || warn "$p is recommended for >= $(prof $p MIN_RAM_GB) GB RAM; it may swap or fail to load"
@@ -115,7 +115,7 @@ case " $MODELS " in *" jang-coder "*)
   say "Installing the vMLX runtime for JANG models into tools/jang (pinned; nothing global)"
   command -v uv >/dev/null || { echo "  brew install uv"; brew install uv; }
   [ -x tools/jang/bin/python ] || uv venv --quiet --python 3.12 tools/jang
-  uv pip sync --quiet --python tools/jang/bin/python candidates/jang-requirements.txt
+  uv pip sync --quiet --python tools/jang/bin/python tools/jang-requirements.txt
   tools/jang/bin/python -c 'import vmlx_engine, jang_tools' || die "vMLX runtime import check failed"
   echo "  vMLX $(tools/jang/bin/python -c 'from importlib.metadata import version as v;print(v("vmlx"))') ready" ;;
 esac
@@ -130,7 +130,7 @@ fi
 
 # ---------------------------------------------------------------- 7. test
 FIRST=""
-for p in $MODELS fast lite medium coder smart long max jang-coder; do
+for p in $MODELS fast lite medium qwen4 coder smart long max jang-coder; do
   f=$(prof $p MODEL_FILE); d=$(prof $p MODEL_DIR)
   if [ -n "$d" ]; then [ -f "$d/.verified" ] && [ -x tools/jang/bin/vmlx ] && { FIRST=$p; break; }
   else [ -f "$f" ] && [ -f "models/.$(basename "$f").sha256" ] && { FIRST=$p; break; }; fi

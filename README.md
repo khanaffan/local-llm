@@ -32,7 +32,7 @@ Non-interactive options:
 
 ```bash
 ./setup.sh --recommended             # every model that fits this Mac's RAM
-./setup.sh --models fast,coder       # exactly these (fast|lite|medium|coder|smart|long|all|none)
+./setup.sh --models fast,coder       # exactly these (fast|lite|medium|qwen4|coder|smart|long|all|none)
 ./setup.sh --no-agents --no-test     # server + models only
 ./download.sh smart                  # add a model later (set HF_TOKEN if rate-limited)
 ```
@@ -48,6 +48,7 @@ bin/claude-local coder       # or: copilot-local, codex-local, opencode-local, q
 | fast | gpt-oss-20b | 12 GB | ≥ 24 GB |
 | lite | Nemotron-3.5-Lightning (30B-A3B) Q8_0 | 34 GB | ≥ 64 GB (license "other"/NVIDIA, not Apache; check the model card) |
 | medium | Gemma-4-26B-A4B UD-Q6_K | 23 GB | ≥ 48 GB |
+| qwen4 | Qwen4-35B-A3B Q8_0, 128k context (requires llama.cpp ≥ v1.1.1 / b12977) | 49 GB | ≥ 96 GB |
 | coder | Qwen3.8-Flash-Next (125B-A6B) UD-IQ3_XXS | 82 GB | ≥ 128 GB (qwen-community-1.0 license, not Apache) |
 | smart | gpt-oss-120b | 63 GB | ≥ 96 GB |
 | long | Qwen3-Coder-Next (80B-A3B) Q6_K, 256k context (the previous medium) | 66 GB | ≥ 96 GB |
@@ -111,7 +112,7 @@ experimental. The models were trained with the cad-llm harness tools: with `--it
 (revision `c58e1384`, the same base model as `coder`) through
 [vMLX](https://github.com/jjang-ai/vmlx) instead of llama.cpp. JANG is mixed-precision
 MLX safetensors, not GGUF, so it needs its own runtime: `setup.sh` installs a pinned
-vMLX 1.6.82 into `tools/jang` (lock: `candidates/jang-requirements.txt`) only when
+vMLX 1.6.82 into `tools/jang` (lock: `tools/jang-requirements.txt`) only when
 `jang-coder` is selected. It is opt-in: excluded from `--recommended` and `all`.
 
 ```bash
@@ -128,15 +129,12 @@ native thinking_mode='adaptive'`), and OpenCode mishandles vMLX's initial empty-
 tool-call chunk, even though a later chunk provides the valid name. A retest with
 diagnostic-only stream buffering made OpenCode pass 3/3 repair fixtures; no such
 adapter is installed in production. Disabling Claude's thinking setting exposed
-a second failure: the JANG template rejects later system messages. See the
-[retest evidence](candidates/jang-results/qwen38fn-2l/agent-retest.json).
+a second failure: the JANG template rejects later system messages.
 Set `LOCAL_LLM_ALLOW_UNSUPPORTED=1` to retry them anyway.
 `./llm.sh switch` refuses to stop vMLX while `/health` reports a running or queued
 request. Only a 128 GB Mac has been tested.
 
 **Comparison with `coder` (llama.cpp), same base model, same machine, October 28, 2026.**
-This is the only JANG comparison run so far; details in
-[report.md](report.md#jang-coder-comparison-october-28-2026).
 
 | Metric | `coder` (llama.cpp, UD-IQ3_XXS) | `jang-coder` (vMLX, JANG_2L) |
 |---|---:|---:|
@@ -155,24 +153,33 @@ Both columns are end-to-end HTTP times with prompt caching disabled; they are no
 comparable with the `llama-bench` rates in the tiers table. The quantizations differ, so
 this compares deployments, not backends alone. The RSS figures cover different stages
 and are not a measured total-memory saving. The two-problem HumanEval difference is not
-statistically meaningful. The comparison harness is described in
-[candidates/README.md](candidates/README.md#jang-versus-the-current-coder).
+statistically meaningful.
 
-### Late-2026 runtime & candidate experiments (November 30, 2026)
+### Candidate bake-off & late-2026 runtime results
 
-Upgraded Homebrew `llama.cpp` to **1.1.0 (build 12774, commit `171527522`, `ggml 1.1.1`)** on
-macOS 27.2.1, installed official **`vllm-metal v0.34.0`**, and added four late-2026 candidates to
-[candidates/REPORT.md](candidates/REPORT.md) (`gate`, `bench`, 6-agent `smoke`, and `fixtures`;
-HumanEval and 100k recall pending):
+Measured on the same M5 Max 128 GB test machine. Decode is three-repeat `llama-bench`
+`tg128` at empty context (Fast ≥ 100 tok/s, Balanced 50–99, Deep < 50). Blank cells were
+not measured.
 
-| Candidate | Weights | Decode tok/s (`llama-bench`) | Gate | Smoke | Fixtures | Peak RSS / Swap |
-|---|---:|---:|---|---|---|---|
-| `cand-flint-40b` (Recursive Flint 40B-A2.5B, `q4_1`) | 26.0 GB | **134.1** (Fast) | PASS | 6/6 | 5/6 | 34.9 GiB / 0 MiB |
-| `cand-nemo35-bolt` (Nemotron 3.5 Bolt 74B-A9B, `UD-Q4_K_XL`) | 50.2 GB | 38.5 (Deep) | PASS | 6/6 | 6/6 | 58.1 GiB / 0 MiB |
-| `cand-granite42-30b` (Granite 4.2 30B, `Q6_K`) | 24.0 GB | 18.7 (Deep) | PASS | 6/6 | 6/6 | 67.4 GiB / 1.2 MiB |
-| `cand-mistral-s4` (Mistral Small 4 119B-A6.5B, `MXFP4_MOE`) | 71.8 GB | 67.4 (Balanced) | PASS | 2/6 | 1/6 | 70.5 GiB / 0 MiB |
+| Candidate (Model / Quant) | Weights GB | Context | Gate | Decode tok/s | HumanEval (95% CI) | Median task s | Trunc/err | Smoke | Fixtures | Cold/warm 100k recall | Peak RSS GiB | Swap MiB | Outcome |
+|---|---:|---:|---|---:|---|---:|---|---|---|---|---:|---:|---|
+| `qwen4` (Qwen4-35B-A3B, Q8_0) | 49.0 | 131072 | PASS | 82.6 | 154/164 = 93.9% (89–97%) | 4.2 | 1/0 | 6/6 | 6/6 | 3/3, 3/3 | 52.8 | 0.0 | Added as `qwen4` |
+| `medium` (Gemma-4-26B-A4B, UD-Q6_K) | 23.2 | 131072 | PASS | 98.8 | 160/164 = 97.6% (94–99%) | 22.1 | 4/0 | 5/6 | 6/6 | 3/3, 3/3 | 37.6 | 0.0 | Promoted to `medium` |
+| `lite` (Nemotron-3.5-Lightning-30B-A3B, Q8_0) | 33.6 | 131072 | PASS | 106.1 | 149/164 = 90.9% (85–94%) | 17.6 | 10/0 | 6/6 | 6/6 | 3/3, 3/3 | 41.5 | 0.0 | Promoted to `lite` |
+| Qwen3.8-Flash-Next (GSQ-RCO, IQ3_S) | 83.6 | 131072 | PASS | 47.0 | 163/164 = 99.4% (97–100%) | 11.3 | 0/0 | 6/6 | 6/6 | 3/3, 3/3 | 71.0 | 0.0 | Alternate |
+| Qwen3.8-27B (UD-Q6_K) | 22.0 | 131072 | PASS | 22.7 | 163/164 = 99.4% (97–100%) | 25.6 | 0/0 | 5/6 | 6/6 | 3/3, 3/3 | 39.4 | 0.0 | Alternate |
+| Nemotron-3.5-Super-VL-120B-A12B (Q4_0) | 71.9 | 131072 | PASS | 36.8 | 161/164 = 98.2% (95–99%) | 24.9 | 3/0 | 6/6 | 6/6 | 3/3, 3/3 | 78.8 | 0.0 | Alternate |
+| GLM-4.7-Flash (Q6_K) | 24.7 | 131072 | PASS | 92.6 | 150/164 = 91.5% (86–95%) | 20.1 | 3/0 | 5/6 | 6/6 | 3/3, 3/3 | 40.1 | 0.0 | Alternate |
+| Qwen3.6-35B-A3B (UD-Q6_K) | 29.3 | 131072 | PASS | 103.2 | 154/164 = 93.9% (89–97%) | 23.9 | 6/0 | 6/6 | 5/6 | 3/3, 3/3 | 39.9 | 0.0 | Rejected (repair/copilot timeout) |
+| Devstral-Small-2-24B (Q6_K) | 19.3 | 131072 | PASS | 26.9 | 143/164 = 87.2% (81–91%) | 6.5 | 0/0 | 3/6 | 6/6 | 3/3, 3/3 | 45.8 | 0.0 | Rejected (claude/codex/qwen fail) |
+| DeepSeek-Coder-V2-Lite (Q6_K) | 14.1 | 131072 | FAIL | – | – | – | – | – | – | – | 47.0 | 0.0 | Rejected (tool-call gate) |
+| DeepSeek-R1-Distill-Qwen-32B (Q6_K) | 26.9 | 131072 | FAIL | – | – | – | – | – | – | – | 57.3 | 0.0 | Rejected (tool-call gate) |
+| Recursive Flint 40B-A2.5B (`q4_1`) | 26.0 | 131072 | PASS | **134.1** | – | – | – | 6/6 | 5/6 | – | 34.9 | 0.0 | Pending |
+| Nemotron 3.5 Bolt 74B-A9B (`UD-Q4_K_XL`) | 50.2 | 131072 | PASS | 38.5 | – | – | – | 6/6 | 6/6 | – | 58.1 | 0.0 | Pending |
+| Granite 4.2 30B (`Q6_K`) | 24.0 | 131072 | PASS | 18.7 | – | – | – | 6/6 | 6/6 | – | 67.4 | 1.2 | Pending |
+| Mistral Small 4 119B-A6.5B (`MXFP4_MOE`) | 71.8 | 131072 | PASS | 67.4 | – | – | – | 2/6 | 1/6 | – | 70.5 | 0.0 | Pending |
 
-**Recursive Flint 3-way comparison** (same 133-token coding prompt → 512 tokens, `temp=0`, M5 Max):
+**Recursive Flint 3-way comparison** (Nov 30, 2026; `llama.cpp` 1.1.0 build 12774 vs `mlx_lm` vs `vllm-metal` v0.34.0; 133-token coding prompt → 512 tokens, `temp=0`, M5 Max):
 
 | Runtime | Weights | Startup | Decode tok/s | Effective HTTP tok/s (wall) | Notes |
 |---|---|---:|---:|---:|---|
@@ -193,7 +200,7 @@ answer takes longer than with the previous non-thinking Qwen3-Coder models (medi
 vs ~2 s per HumanEval problem).
 
 **Changed 2026-10-23:** `lite` and `medium` were replaced after the
-[candidate bake-off](report.md): `lite` was Qwen3-Coder-30B-A3B, `medium` was Qwen3-Coder-Next
+candidate bake-off: `lite` was Qwen3-Coder-30B-A3B, `medium` was Qwen3-Coder-Next
 (still used by `long`). The old Qwen3-Coder-30B weights are not deleted; remove
 `models/Qwen3-Coder-30B-A3B-Instruct-Q6_K.gguf` yourself if you no longer need it.
 
@@ -239,21 +246,20 @@ On a different Mac, scale roughly by those two figures (see
 weights + KV. No swap or memory pressure was seen for any profile.
 † "@30k" is `llama-bench` at a 30k-token prompt; "avg over N" is a cold N-token server prompt
 (slower, because attention cost grows with context). Compare within the same method only.
-‡ lite and medium were measured by the [candidate bake-off](report.md): peak sampled server
+‡ lite and medium were measured by the candidate bake-off: peak sampled server
 RSS across all its stages (including a ~100k prompt), not a single reading at 100k.
 
 Cold ~100k-token prompt: lite 62 s, medium 77 s, fast 95 s, coder 135 s, smart 138 s. Repeating the same
 prefix is served from the prompt cache (≈0.1–3 s; medium 6 s). Treat these as measurements for
-this setup, not guarantees. Raw `llama-bench` output is in `bench/` and
-`candidates/results/<id>/bench.md`.
+this setup, not guarantees.
 
 Qualification: fast and smart (and the retired Qwen3-Coder-30B) passed streaming
 tool calls, multi-turn tool loops, tool-error recovery and the bug-fix / multi-file edit /
-failing-test repair fixtures (`fixtures/`) in both OpenCode and Copilot CLI. coder and
-long were qualified with the six-agent smoke test (`eval/agents_smoke.sh`), HumanEval and
-the long-context recall runs instead. lite and medium went through the full candidate
+failing-test repair fixtures in both OpenCode and Copilot CLI. coder and
+long were qualified with the six-agent smoke test, HumanEval and
+the long-context recall runs instead. lite, medium, and qwen4 went through the full candidate
 bake-off: native streaming tool-call gate, all six fixtures (6/6 each), six-agent smoke test
-(lite 6/6, medium 5/6), HumanEval, and cold/warm ~100k recall (3/3). No swap use or memory
+(lite 6/6, medium 5/6, qwen4 6/6), HumanEval, and cold/warm ~100k recall (3/3). No swap use or memory
 pressure in any run.
 
 ## Eval scorecard (HumanEval, 164 problems, pass@1)
@@ -287,28 +293,6 @@ because they answer without reasoning. Coder at its template-default `xhigh` rea
 past the 8192-token cap on 4 of its first 47 problems, so the profile uses `medium` effort. HumanEval
 is easy and likely saturated, so this shows basic coding correctness, not a ranking on hard
 or long-horizon tasks. The agent fixtures above cover multi-step tool use.
-
-**Re-run:** `eval/run_all.sh [fast|lite|medium|coder|smart|long ...]`, then `python3 eval/score.py` (writes
-`eval/SCORECARD.md`). Runs are resumable and must not be run with `sudo`.
-
-### Testing additional models
-
-See the [detailed benchmark report](report.md) for the dated results, methodology,
-compatibility failures, memory measurements, and pending experiments.
-
-The [candidate bake-off](candidates/README.md) downloads pinned models and measures
-speed, memory, HumanEval, coding-agent compatibility, repair fixtures and 100k recall
-without replacing the production profiles. See the [candidate report](candidates/REPORT.md)
-for measured results; untested and blocked models are explicitly distinguished.
-
-```bash
-python3 candidates/run.py --list
-bash candidates/run_candidate.sh --wave 1
-```
-
-The isolated [JANG/MLX comparison](candidates/README.md#jang-versus-the-current-coder)
-that qualified the experimental `jang-coder` profile is summarized
-[above](#experimental-jang-models-on-vmlx-jang-coder); `coder` remains on llama.cpp.
 
 ## Local vs online models: speed, cost and coding workflows
 
@@ -368,7 +352,6 @@ Sources: [GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol
 [Claude models](https://platform.claude.com/docs/en/models/overview),
 [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing),
 [OpenAI latency guide](https://developers.openai.com/api/docs/guides/latency-optimization).
-Local evidence: tier table, `eval/results/`, `eval/long_*.log`.
 
 ## Larger context windows
 
@@ -378,21 +361,18 @@ Local evidence: tier table, `eval/results/`, `eval/long_*.log`.
 | Qwen3-Coder-Next | 262144 | **long 262144** | YaRN up to ~1M (not enabled) |
 | Qwen3.8-Flash-Next | 262144 | coder 131072 | Could raise to 262144; YaRN to ~1M (not enabled) |
 
-**`long` profile test** (`eval/long_context.py local-long 48000`, log in
-`eval/long_qwen3-coder-next_256k.log`):
+**`long` profile test:**
 - 238,772-token prompt with 3 facts hidden at 10%, 50% and 90% depth: **3/3 recalled**, cold and warm.
 - Cold prefill took **470 s (~8 min)**, ~510 tok/s on average.
 - A cached repeat of the same prompt took 1.2 s.
 - Decode was **30 tok/s** at that depth, versus ~82 tok/s when the context is short.
 - No swap.
-- The retired Qwen3-Coder-30B-A3B took 1312 s with 11.5 tok/s decode on the same prompt
-  (`eval/long_qwen3-coder-30b_256k.log`). Qwen3-Coder-Next and Qwen3.8 use hybrid linear
-  attention (Gated DeltaNet), so long prompts are much cheaper.
+- The retired Qwen3-Coder-30B-A3B took 1312 s with 11.5 tok/s decode on the same prompt.
+  Qwen3-Coder-Next and Qwen3.8 use hybrid linear attention (Gated DeltaNet), so long prompts are much cheaper.
 
 At ~100k tokens (3/3 recall each): Qwen3-Coder-Next prefill 943 tok/s, decode 48 tok/s; coder
-prefill 763 tok/s, decode 44 tok/s (`eval/long_qwen3-coder-next_100k.log`,
-`eval/long_qwen3.8-flash-next_100k.log`). lite prefill 1698 tok/s, decode 75 tok/s; medium
-prefill 1414 tok/s, decode 49 tok/s (`candidates/results/cand-*/long.json`). lite and medium
+prefill 763 tok/s, decode 44 tok/s; lite prefill 1698 tok/s, decode 75 tok/s; medium
+prefill 1414 tok/s, decode 49 tok/s. lite and medium
 were only tested up to ~100k; their 128k `CTX` is untested beyond that.
 
 Use `long` only when a session really needs more than 128k tokens, e.g. reading a big
@@ -456,6 +436,11 @@ and their long-context recall tests. HumanEval is too easy to rank them.
 ./llm.sh status
 ./llm.sh stop
 
+# Dynamic OpenAI/Anthropic router (clients switch model, context, and effort over HTTP):
+./llm.sh router start                                # listens on http://127.0.0.1:8080/v1 (backend on :8081)
+./llm.sh router status
+./llm.sh router stop
+
 # every wrapper: bin/<agent>-local [profile, default fast] [agent's own args]
 bin/copilot-local  [--offline] [fast|lite|medium|coder|smart|long] [copilot args]
 bin/opencode-local [fast|lite|medium|coder|smart|long] [opencode args]
@@ -475,6 +460,29 @@ Wrappers set configuration only for their own process; global agent settings are
 untouched. Picking a different model inside a client does **not** switch the
 server; use `llm.sh switch` or the wrapper. `copilot-local --offline` sets
 `COPILOT_OFFLINE=true` (GitHub features such as code search/delegate are unavailable).
+
+### Dynamic HTTP router (`router.py`)
+
+If you use an HTTP client (OpenAI SDK, Anthropic SDK, or your own app) and want to discover
+available models and switch model, context window, and reasoning effort directly from API
+requests without SSHing to the server, start the router:
+
+```bash
+./llm.sh router start                        # auth off by default; add --auth (or LOCAL_LLM_AUTH=1) to require run/api-key
+./llm.sh router start --preload qwen4@65536:low
+```
+
+- **Discover models, context windows, and effort options:**
+  `GET /v1/models` (and `GET /v1/models/<profile-or-alias>`) returns all downloaded models
+  with `min_context_length`, `default_context_length`, `max_context_length`,
+  `context_options`, `effort_options`, `default_effort`, `loaded`, `active_context`, and
+  `active_effort`.
+- **Switch automatically on any inference request** (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`):
+  - Inline model syntax: `"model": "qwen4@65536:low"` (or `"local-qwen4@65536:low"`)
+  - Body fields: `"model": "qwen4"`, `"num_ctx": 65536` (or `"context_length"`), `"reasoning_effort": "low"` (or Responses `"reasoning": {"effort": "low"}`)
+  - Headers: `X-Local-LLM-Context: 65536`, `X-Local-LLM-Effort: low`
+- **Explicit control:** `POST /v1/switch` (`{"model": "qwen4", "context": 65536, "effort": "low"}`),
+  `POST /v1/unload`, `GET /v1/status`, and `GET /health`.
 
 ### Remote use (from another machine)
 
@@ -529,21 +537,21 @@ Copilot CLI is installed locally in `tools/`.
 - **Headless OpenCode with fast:** gpt-oss-20b sometimes globs `/`, which headless
   `opencode run` auto-rejects (2 of 7 runs). Interactive sessions prompt you instead.
 
-**Smoke test:** `eval/agents_smoke.sh <profile> [agents…]` gives each agent the same
-bug-fix task in a scratch directory. It then checks independently that the test passes
-and that the test file is unchanged.
+**Smoke test:** each agent was given the same bug-fix task in a scratch directory,
+checking independently that the test passes and that the test file is unchanged.
 
 | Profile | copilot | opencode | claude | codex | qwen | aider |
 |---|---|---|---|---|---|---|
 | fast | PASS | PASS (flaky, see above) | PASS | PASS | PASS | PASS |
 | lite | PASS | PASS | PASS | PASS | PASS | PASS |
 | medium | PASS | PASS | PASS | PASS | PASS | FAIL (timeout) |
+| qwen4 | PASS | PASS | PASS | PASS | PASS | PASS |
 | coder | PASS | PASS | PASS (patched template) | PASS | PASS | PASS |
 | smart | PASS | PASS | PASS | PASS | PASS | PASS |
 | long | not run | PASS | PASS | PASS | not run | not run |
 
-lite and medium rows are from the candidate bake-off's sandboxed run of the same task
-(`candidates/results/cand-nemo35-light/`, `cand-gemma4-26b/`). Gemma 4 with Aider hit the
+lite, medium, and qwen4 rows are from the candidate bake-off's sandboxed run of the same task.
+Gemma 4 with Aider hit the
 600 s timeout; use another agent with `medium`, or verify Aider on your own task first.
 `long` uses Qwen3-Coder-Next, which passed all six agents when it was `medium`
 (Copilot with core tools only).
@@ -560,7 +568,7 @@ curl -H "Authorization: Bearer $(cat run/api-key)" http://127.0.0.1:8080/v1/mode
 - Flags: `-ngl all --flash-attn on --jinja -np 1`, `--no-webui`; sampling per model card
   (`profiles/*.env`). gpt-oss and Qwen3.8 reasoning effort is `medium`.
 - KV cache: **f16**. `q8_0` KV was slower on both models tested (gpt-oss-20b tg 150→145,
-  Qwen3-Coder-30B/retired `lite` tg 128→110; see `bench/`) and memory is not constrained, so it is
+  Qwen3-Coder-30B/retired `lite` tg 128→110) and memory is not constrained, so it is
   not used. It was not re-tested on Qwen3-Coder-Next or Qwen3.8, whose hybrid attention
   keeps the KV cache small anyway.
 - Memory: no `mlock`/`--no-mmap`/`iogpu.wired_limit_mb` changes were needed.
@@ -575,14 +583,13 @@ curl -H "Authorization: Bearer $(cat run/api-key)" http://127.0.0.1:8080/v1/mode
 
 - `manifest.json` – pinned model repo/revision/file; `download.sh <profile>` downloads
   and verifies the full SHA-256. `setup.sh` – bootstrap for a fresh clone.
-- `profiles/*.env`, `llm.sh` – server lifecycle (one process, owned-PID stop, port-conflict checks).
-  Profiles use llama.cpp unless they set `BACKEND=vmlx` with a `MODEL_DIR` (JANG; runtime in `tools/jang`).
+- `profiles/*.env`, `llm.sh`, `profile.sh`, `link-model.sh` – server lifecycle (one process,
+  owned-PID stop, port-conflict checks) and local MLX model linking.
+  Profiles use llama.cpp unless they set `BACKEND=vmlx` with a `MODEL_DIR` (JANG/MLX; runtime in `tools/jang`).
 - `opencode.json`, `bin/*-local` (+ shared `bin/_common.sh`) – agent wrappers. `run/api-key` – local key (mode 600; do not commit).
-- `models/` – weights (~214 GB for `all`, +66 GB for `long`; do not commit). Multi-file (sharded) GGUFs are listed per shard in `manifest.json`; the profile points at shard 1. `templates/` – patched chat templates. `tools/` – locally installed agents (npm: OpenCode, Claude Code, Codex, Qwen Code; uv: Aider in `tools/uv`, `tools/bin`); only `tools/package*.json` is committed.
-- `bench/`, `fixtures/` – benchmark output and qualification fixtures.
-- `eval/` – HumanEval harness (`run_humaneval.py`, `run_all.sh`, `score.py`), the pinned
-  dataset (`HumanEval.jsonl.gz`, MIT, from openai/human-eval), per-problem `results/*.jsonl`, and `SCORECARD.md`. `long_context.py` is the
-  needle-recall / long-prefill test. `agents_smoke.sh` is the per-agent bug-fix smoke test.
+- `models/` – weights (~214 GB for `all`, +66 GB for `long`; do not commit). Multi-file (sharded) GGUFs are listed per shard in `manifest.json`; the profile points at shard 1. `templates/` – patched chat templates. `tools/` – locally installed agents (npm: OpenCode, Claude Code, Codex, Qwen Code; uv: Aider in `tools/uv`, `tools/bin`; vMLX lock in `tools/jang-requirements.txt`); only `tools/package*.json` and `tools/jang-requirements.*` are committed.
+- `router.py`, `test_router.py` – dynamic OpenAI/Anthropic-compatible HTTP router and its unit tests.
+- `test_llm.py` – unit tests for `llm.sh` and wrappers.
 
 ## Troubleshooting / cleanup
 

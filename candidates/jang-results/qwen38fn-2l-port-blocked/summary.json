@@ -1,7 +1,0 @@
-{
-  "status": "restore-failed",
-  "stages": {},
-  "error": "command exited 1; see /Users/affan.khan/local-llm/candidates/jang-results/qwen38fn-2l/baseline-server.log",
-  "error_type": "RuntimeError",
-  "restore_error": "command exited 1; see /Users/affan.khan/local-llm/candidates/jang-results/qwen38fn-2l/restore.log"
-}

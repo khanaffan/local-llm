@@ -69,6 +69,7 @@ cmd_menu
             ("1\n3\n3\n", "fast 65536 high", "--reasoning-effort high"),
             ("4\n2\n3\n", "coder 32768 xhigh", "--reasoning-effort xhigh"),
             ("8\n2\n1\n", "jang-coder 32768 low", '"reasoning_effort":"low"'),
+            ("9\n2\n1\n", "qwen4 32768 low", "--reasoning-effort low"),
         ):
             with self.subTest(expected=expected):
                 result = self.menu(inputs)
@@ -88,7 +89,7 @@ cmd_menu
                 self.assertIn("selected: " + expected, result.stdout)
 
     def test_invalid_inputs_cannot_reach_switch(self):
-        for inputs in ("9\n", "abc\n", "1\n0\n999999\n",
+        for inputs in ("12\n", "abc\n", "1\n0\n999999\n",
                        "1\n0\n18446744073709568000\n", "1\n9\n", "1\n1\n9\n"):
             with self.subTest(inputs=inputs):
                 result = self.menu(inputs)
@@ -97,7 +98,7 @@ cmd_menu
                 self.assertNotIn("selected:", result.stdout)
 
     def test_cli_rejects_context_and_effort_before_stopping(self):
-        for args in ("fast 262144", "long 65536 high", "fast 65536 xhigh"):
+        for args in ("fast 262144", "long 65536 high", "fast 65536 xhigh", "qwen4 65536 medium"):
             with self.subTest(args=args):
                 result = self.shell(
                     'cmd_stop() { echo STOPPED; }\ncmd_switch ' + args)

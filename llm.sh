@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: llm.sh [menu] | {start|switch} <profile> [context] [effort] | {stop|status}
+# Usage: llm.sh [menu] | {start|switch} <profile> [context] [effort] | {stop|status} | router [start|stop|status]
 # One resident model at a time, bound to 127.0.0.1:8080. Profiles run on llama.cpp unless they
 # set BACKEND=vmlx (JANG/MLX models, runtime installed in tools/jang by ./setup.sh).
 set -euo pipefail
@@ -13,9 +13,11 @@ PROFILEFILE="$ROOT/run/server.profile"
 CONTEXTFILE="$ROOT/run/server.context"
 EFFORTFILE="$ROOT/run/server.effort"
 LOG="$ROOT/run/server.log"
+ROUTER_PIDFILE="$ROOT/run/router.pid"
+ROUTER_LOG="$ROOT/run/router.log"
 KEYFILE="$ROOT/run/api-key"
 VMLX="$ROOT/tools/jang/bin/vmlx"
-PROFILES=(fast lite medium coder smart long max jang-coder imodel imodel-small)
+PROFILES=(fast lite medium coder smart long max jang-coder qwen4 imodel imodel-small)
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -30,6 +32,12 @@ owned_pid() {
   echo "$pid"
 }
 
+auth_header() {
+  if [ -s "$KEYFILE" ]; then
+    printf 'Authorization: Bearer %s' "$(cat "$KEYFILE")"
+  fi
+}
+
 # Succeeds only when the running server reports no active or queued request.
 idle() {
   local pid="$1"
@@ -40,12 +48,14 @@ import json, sys
 s = json.load(sys.stdin)["scheduler"]
 sys.exit(0 if s["num_running"] == 0 and s["num_waiting"] == 0 else 1)' 2>/dev/null
   else
-    ! curl -fs -m 2 -H "Authorization: Bearer $(cat "$KEYFILE")" "http://$HOST:$PORT/slots" | grep -q '"is_processing": *true'
+    local hdr=(); [ ! -s "$KEYFILE" ] || hdr=(-H "$(auth_header)")
+    ! curl -fs -m 2 ${hdr[@]+"${hdr[@]}"} "http://$HOST:$PORT/slots" | grep -q '"is_processing": *true'
   fi
 }
 
 health() {
-  curl -fs -m 2 -H "Authorization: Bearer $(cat "$KEYFILE")" "http://$HOST:$PORT/v1/models" 2>/dev/null
+  local hdr=(); [ ! -s "$KEYFILE" ] || hdr=(-H "$(auth_header)")
+  curl -fs -m 2 ${hdr[@]+"${hdr[@]}"} "http://$HOST:$PORT/v1/models" 2>/dev/null
 }
 
 read_profile() {
@@ -100,6 +110,11 @@ load_profile() {
     case "$p" in
       fast|smart)
         case "$effort_override" in low|medium|high) ;; *) die "effort for $p must be low, medium, high, or default" ;; esac
+        set_cli_effort "$effort_override"
+        EFFORT_USED="$effort_override"
+        ;;
+      qwen4)
+        case "$effort_override" in low|high|xhigh) ;; *) die "effort for $p must be low, high, xhigh, or default" ;; esac
         set_cli_effort "$effort_override"
         EFFORT_USED="$effort_override"
         ;;
@@ -158,23 +173,33 @@ except OSError as exc:
     sys.exit(1)
 PY
   load_profile "$p" "$ctx" "$effort"
-  [ -f "$KEYFILE" ] || die "missing $KEYFILE"
+  if [ "${LOCAL_LLM_AUTH:-0}" = 1 ]; then
+    [ -s "$KEYFILE" ] || die "missing $KEYFILE (required when LOCAL_LLM_AUTH=1)"
+  fi
   mkdir -p "$ROOT/run"
   set -m  # own process group, so stop can end the whole server tree
   if [ "$BACKEND" = vmlx ]; then
-    # API key via environment (not visible in ps arguments); never fetch from the Hub at runtime
     # shellcheck disable=SC2086
-    VLLM_API_KEY="$(cat "$KEYFILE")" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
-      nohup "$VMLX" serve "$ROOT/$MODEL_DIR" --served-model-name "$ALIAS" \
-      --host $HOST --port $PORT --max-num-seqs 1 \
-      --max-tokens 8192 --max-prompt-tokens $((CTX - 8192)) --timeout 900 \
-      $EXTRA_ARGS </dev/null >"$LOG" 2>&1 &
+    if [ "${LOCAL_LLM_AUTH:-0}" = 1 ]; then
+      VLLM_API_KEY="$(cat "$KEYFILE")" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+        nohup "$VMLX" serve "$ROOT/$MODEL_DIR" --served-model-name "$ALIAS" \
+        --host $HOST --port $PORT --max-num-seqs 1 \
+        --max-tokens 8192 --max-prompt-tokens $((CTX - 8192)) --timeout 900 \
+        $EXTRA_ARGS </dev/null >"$LOG" 2>&1 &
+    else
+      HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+        nohup "$VMLX" serve "$ROOT/$MODEL_DIR" --served-model-name "$ALIAS" \
+        --host $HOST --port $PORT --max-num-seqs 1 \
+        --max-tokens 8192 --max-prompt-tokens $((CTX - 8192)) --timeout 900 \
+        $EXTRA_ARGS </dev/null >"$LOG" 2>&1 &
+    fi
   else
     local tmpl=(); [ -z "${CHAT_TEMPLATE:-}" ] || tmpl=(--chat-template-file "$ROOT/$CHAT_TEMPLATE")
+    local auth_args=(); [ "${LOCAL_LLM_AUTH:-0}" != 1 ] || auth_args=(--api-key-file "$KEYFILE")
     # shellcheck disable=SC2086
-    nohup llama-server ${tmpl[@]+"${tmpl[@]}"} \
+    nohup llama-server ${tmpl[@]+"${tmpl[@]}"} ${auth_args[@]+"${auth_args[@]}"} \
       -m "$ROOT/$MODEL_FILE" --alias "$ALIAS" \
-      --host $HOST --port $PORT --api-key-file "$KEYFILE" \
+      --host $HOST --port $PORT \
       -c "$CTX" -np 1 -ngl all --flash-attn on --jinja \
       --cache-type-k "$CACHE_K" --cache-type-v "$CACHE_V" \
       --no-webui $EXTRA_ARGS </dev/null >"$LOG" 2>&1 &
@@ -267,6 +292,7 @@ choose_effort() {
   local p="$1" choice
   case "$p" in
     fast|smart) EFFORT_OPTIONS=(low medium high) ;;
+    qwen4) EFFORT_OPTIONS=(low high xhigh) ;;
     coder|jang-coder) EFFORT_OPTIONS=(low medium xhigh) ;;
     *) EFFORT_CHOICE=default; echo "Reasoning effort: profile/model default"; return ;;
   esac
@@ -312,11 +338,68 @@ cmd_menu() {
   cmd_switch "$p" "$CONTEXT_CHOICE" "$EFFORT_CHOICE"
 }
 
+router_pid() {
+  [ -f "$ROUTER_PIDFILE" ] || return 1
+  local pid; pid=$(cat "$ROUTER_PIDFILE")
+  ps -p "$pid" -o command= 2>/dev/null | grep -Fq "router.py" || return 1
+  echo "$pid"
+}
+
+cmd_router() {
+  local sub="${1:-start}"; shift || true
+  case "$sub" in
+    start)
+      router_pid >/dev/null && die "router already running (pid=$(cat "$ROUTER_PIDFILE"))"
+      owned_pid >/dev/null && die "standalone server is running ($(cat "$PROFILEFILE")); run ./llm.sh stop first"
+      local extra_router_args=()
+      [ "${LOCAL_LLM_AUTH:-0}" != 1 ] || extra_router_args+=(--auth)
+      mkdir -p "$ROOT/run"
+      nohup python3 "$ROOT/router.py" --host "$HOST" --port "$PORT" ${extra_router_args[@]+"${extra_router_args[@]}"} "$@" </dev/null >"$ROUTER_LOG" 2>&1 &
+      local rpid=$!
+      echo "$rpid" >"$ROUTER_PIDFILE"
+      for _ in $(seq 1 30); do
+        kill -0 "$rpid" 2>/dev/null || { tail -20 "$ROUTER_LOG" >&2; rm -f "$ROUTER_PIDFILE"; die "router exited during startup"; }
+        if curl -fs -m 2 "http://$HOST:$PORT/health" >/dev/null 2>&1; then
+          echo "router ready at http://$HOST:$PORT/v1 (log: run/router.log)"
+          return 0
+        fi
+        sleep 0.5
+      done
+      kill "$rpid" 2>/dev/null || true
+      rm -f "$ROUTER_PIDFILE"
+      tail -20 "$ROUTER_LOG" >&2; die "timed out waiting for router"
+      ;;
+    stop)
+      local pid
+      if pid=$(router_pid); then
+        kill "$pid"
+        for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+        kill -0 "$pid" 2>/dev/null && die "router process $pid did not exit"
+        echo "stopped router $pid"
+      else
+        echo "router not running"
+      fi
+      rm -f "$ROUTER_PIDFILE"
+      ;;
+    status)
+      local pid
+      if pid=$(router_pid); then
+        echo "router running: pid=$pid"
+        curl -fs -m 2 "http://$HOST:$PORT/health" && echo
+      else
+        echo "router stopped"
+      fi
+      ;;
+    *) die "usage: $0 router [start [--preload <spec>]|stop|status]" ;;
+  esac
+}
+
 case "${1:-}" in
   ""|menu) cmd_menu ;;
   start) cmd_start "${2:-}" "${3:-}" "${4:-default}" ;;
   stop) cmd_stop ;;
   status) cmd_status ;;
   switch) cmd_switch "${2:-}" "${3:-}" "${4:-default}" ;;
-  *) die "usage: $0 [menu] | {start|switch} <profile> [context] [effort] | {stop|status}" ;;
+  router) shift; cmd_router "$@" ;;
+  *) die "usage: $0 [menu] | {start|switch} <profile> [context] [effort] | {stop|status} | router [start|stop|status]" ;;
 esac

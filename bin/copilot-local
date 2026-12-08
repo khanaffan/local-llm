@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: copilot-local [--offline] [fast|lite|medium|coder|smart|long|max] [copilot args...]
+# Usage: copilot-local [--offline] [fast|lite|medium|qwen4|coder|smart|long|max] [copilot args...]
 # GitHub Copilot CLI in BYOK mode (OpenAI Chat Completions) against the local model.
 # Settings are exported only for this process; nothing global is changed.
 set -euo pipefail
