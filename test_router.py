@@ -297,7 +297,10 @@ class RouterTests(unittest.TestCase):
         self.assertNotIn("coder", models)  # not downloaded in temp root
 
         q4 = models["qwen4"]
-        self.assertEqual(q4["id"], "local-qwen4")
+        self.assertEqual(q4["id"], "qwen4/qwen4-35b-a3b")
+        self.assertEqual(q4["alias"], "local-qwen4")
+        self.assertEqual(q4["base_model"], "qwen4-35b-a3b")
+        self.assertEqual(q4["display_name"], "qwen4-35b-a3b (qwen4)")
         self.assertEqual(q4["min_context_length"], 16384)
         self.assertEqual(q4["default_context_length"], 131072)
         self.assertEqual(q4["max_context_length"], 262144)
@@ -307,17 +310,18 @@ class RouterTests(unittest.TestCase):
         self.assertFalse(q4["loaded"])
 
         # Default qwen4 starts at 131072, while 204800 (200k) is accepted on demand
-        status, _, data = self.request("POST", "/v1/switch", {"model": "qwen4"})
+        status, _, data = self.request("POST", "/v1/switch", {"model": "qwen4/qwen4-35b-a3b"})
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(data)["context"], 131072)
-        status, _, data = self.request("POST", "/v1/switch", {"model": "qwen4@204800"})
+        status, _, data = self.request("POST", "/v1/switch", {"model": "qwen4/qwen4-35b-a3b@204800"})
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(data)["context"], 204800)
 
-        # Single model detail endpoint works by profile or alias
-        status, _, detail = self.request("GET", "/v1/models/qwen4")
-        self.assertEqual(status, 200)
-        self.assertEqual(json.loads(detail)["id"], "local-qwen4")
+        # Single model detail endpoint works by profile, tier/base-model, or alias
+        for lookup in ("qwen4", "qwen4/qwen4-35b-a3b", "qwen4%2Fqwen4-35b-a3b", "local-qwen4"):
+            status, _, detail = self.request("GET", f"/v1/models/{lookup}")
+            self.assertEqual(status, 200, lookup)
+            self.assertEqual(json.loads(detail)["id"], "qwen4/qwen4-35b-a3b")
 
     def test_dynamic_switch_on_model_ctx_effort_and_reuse(self):
         # 1. Inline model spec switches backend and rewrites model to alias
@@ -362,6 +366,12 @@ class RouterTests(unittest.TestCase):
         }, headers={"X-Local-LLM-Context": "32768", "X-Local-LLM-Effort": "medium"})
         self.assertEqual(status, 200)
         self.assertEqual(self.manager.starts[-1], ("fast", 32768, "medium"))
+
+        # 5. Switching to vMLX profile preserves JSON double quotes in --chat-template-kwargs
+        status, _, _ = self.request("POST", "/v1/switch", {"model": "jang-coder:xhigh"})
+        self.assertEqual(status, 200)
+        idx = self.manager.last_cmd.index("--chat-template-kwargs")
+        self.assertEqual(json.loads(self.manager.last_cmd[idx + 1]), {"reasoning_effort": "xhigh"})
 
     def test_sse_streaming_and_control_endpoints(self):
         status, _, data = self.request("POST", "/v1/switch", {

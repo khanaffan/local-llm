@@ -21,13 +21,13 @@ import json
 import os
 from pathlib import Path
 import re
-import shlex
 import signal
 import subprocess
 import sys
 import threading
 import time
 from typing import Any
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent
 
@@ -46,7 +46,7 @@ HOP_BY_HOP_HEADERS = frozenset({
 })
 
 MODEL_SPEC_RE = re.compile(
-    r"^(?P<name>[A-Za-z0-9._-]+?)"
+    r"^(?P<name>[A-Za-z0-9._/-]+?)"
     r"(?:(?:@(?P<ctx1>\d+)(?::(?P<eff1>[a-z]+))?)|(?::(?P<eff2>[a-z]+)(?:@(?P<ctx2>\d+))?))?$"
 )
 
@@ -64,6 +64,7 @@ class Profile:
     name: str
     backend: str
     alias: str
+    base_model: str
     default_ctx: int
     max_ctx: int
     model_file: str
@@ -74,6 +75,10 @@ class Profile:
     extra_args: str
     desc: str
     available: bool
+
+    @property
+    def model_id(self) -> str:
+        return f"{self.name}/{self.base_model}" if self.base_model else self.alias
 
 
 @dataclass
@@ -102,11 +107,11 @@ def load_profiles(root: Path) -> dict[str, Profile]:
 ROOT="$1"; shift
 for p in "$@"; do
   BACKEND=llama.cpp; MODEL_FILE=; MODEL_DIR=; CHAT_TEMPLATE=; EXTRA_ARGS=
-  CTX=; MAX_CTX=; ALIAS=; DESC=; CACHE_K=f16; CACHE_V=f16
+  CTX=; MAX_CTX=; ALIAS=; BASE_MODEL=; DESC=; CACHE_K=f16; CACHE_V=f16
   . "$ROOT/profiles/$p.env"
   [ ! -f "$ROOT/profiles/$p.local.env" ] || . "$ROOT/profiles/$p.local.env"
-  printf '%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0' \
-    "$p" "$BACKEND" "$ALIAS" "$CTX" "${MAX_CTX:-$CTX}" "$MODEL_FILE" "$MODEL_DIR" \
+  printf '%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0' \
+    "$p" "$BACKEND" "$ALIAS" "$BASE_MODEL" "$CTX" "${MAX_CTX:-$CTX}" "$MODEL_FILE" "$MODEL_DIR" \
     "$CHAT_TEMPLATE" "$CACHE_K" "$CACHE_V" "$EXTRA_ARGS" "$DESC"
 done
 '''
@@ -119,14 +124,15 @@ done
     if fields and fields[-1] == "":
         fields.pop()
     result: dict[str, Profile] = {}
-    for i in range(0, len(fields), 12):
-        name, backend, alias, ctx_s, max_ctx_s, model_file, model_dir, chat_tmpl, cache_k, cache_v, extra_args, desc = fields[i:i + 12]
+    for i in range(0, len(fields), 13):
+        name, backend, alias, base_model, ctx_s, max_ctx_s, model_file, model_dir, chat_tmpl, cache_k, cache_v, extra_args, desc = fields[i:i + 13]
         default_ctx = int(ctx_s)
         max_ctx = max(default_ctx, int(max_ctx_s))
         result[name] = Profile(
             name=name,
             backend=backend,
             alias=alias,
+            base_model=base_model,
             default_ctx=default_ctx,
             max_ctx=max_ctx,
             model_file=model_file,
@@ -180,13 +186,26 @@ def context_options_for(max_ctx: int) -> list[int]:
     return opts
 
 
+def find_profile(profiles: dict[str, Profile], key: str) -> Profile | None:
+    if key in profiles:
+        return profiles[key]
+    for p in profiles.values():
+        if key in (p.model_id, p.alias):
+            return p
+    matches = [p for p in profiles.values() if p.base_model and p.base_model == key]
+    return matches[0] if len(matches) == 1 else None
+
+
 def model_object(p: Profile, loaded: dict[str, Any] | None) -> dict[str, Any]:
     is_loaded = bool(loaded and loaded["profile"] == p.name)
     return {
-        "id": p.alias,
+        "id": p.model_id,
         "object": "model",
         "owned_by": "local-llm",
         "profile": p.name,
+        "alias": p.alias,
+        "base_model": p.base_model or None,
+        "display_name": f"{p.base_model} ({p.name})" if p.base_model else p.alias,
         "backend": p.backend,
         "description": p.desc,
         "min_context_length": MIN_CTX,
@@ -202,7 +221,9 @@ def model_object(p: Profile, loaded: dict[str, Any] | None) -> dict[str, Any]:
 
 
 def apply_effort_args(profile: Profile, effort: str) -> list[str]:
-    args = shlex.split(profile.extra_args)
+    # Match llm.sh's unquoted $EXTRA_ARGS word splitting so JSON double quotes
+    # in --chat-template-kwargs {"reasoning_effort":"medium"} are preserved.
+    args = profile.extra_args.split()
     if effort == "default":
         return args
     if profile.name == "jang-coder":
@@ -276,7 +297,7 @@ class BackendManager:
             base = self._profile_cache
         return {
             name: Profile(
-                name=p.name, backend=p.backend, alias=p.alias,
+                name=p.name, backend=p.backend, alias=p.alias, base_model=p.base_model,
                 default_ctx=p.default_ctx, max_ctx=p.max_ctx,
                 model_file=p.model_file, model_dir=p.model_dir, chat_template=p.chat_template,
                 cache_k=p.cache_k, cache_v=p.cache_v, extra_args=p.extra_args, desc=p.desc,
@@ -293,7 +314,6 @@ class BackendManager:
         effort_strict: bool = True,
     ) -> tuple[Profile, int, str]:
         profiles = self.get_profiles()
-        by_alias = {p.alias: p for p in profiles.values()}
         default_ctx_from_loaded: int | None = None
         default_effort_from_loaded: str | None = None
 
@@ -308,10 +328,10 @@ class BackendManager:
                     raise RequestError(400, "model is required when no backend is loaded")
         else:
             name, spec_ctx, spec_eff = parse_model_spec(model_spec)
-            profile = profiles.get(name) or by_alias.get(name)
+            profile = find_profile(profiles, name)
             if profile is None:
-                valid = ", ".join(sorted(profiles))
-                raise RequestError(404, f"unknown model {name!r}; available profiles: {valid}", "model_not_found")
+                valid = ", ".join(p.model_id for p in profiles.values())
+                raise RequestError(404, f"unknown model {name!r}; available: {valid}", "model_not_found")
 
         if not profile.available:
             raise RequestError(
@@ -536,7 +556,8 @@ class BackendManager:
         return {
             "status": "ready",
             "profile": backend.profile.name,
-            "model": backend.profile.alias,
+            "model": backend.profile.model_id,
+            "alias": backend.profile.alias,
             "context": backend.ctx,
             "effort": backend.effort,
             "backend": backend.profile.backend,
@@ -572,7 +593,8 @@ class BackendManager:
                 "active_requests": self.active_requests,
                 "loaded": None if cur is None else {
                     "profile": cur.profile.name,
-                    "model": cur.profile.alias,
+                    "model": cur.profile.model_id,
+                    "alias": cur.profile.alias,
                     "context": cur.ctx,
                     "effort": cur.effort,
                     "backend": cur.profile.backend,
@@ -692,8 +714,7 @@ class RouterRequestHandler(BaseHTTPRequestHandler):
 
     def _handle_model_detail(self, model_id: str) -> None:
         profiles = self.server.manager.get_profiles()
-        by_alias = {p.alias: p for p in profiles.values()}
-        p = profiles.get(model_id) or by_alias.get(model_id)
+        p = find_profile(profiles, unquote(model_id))
         if p is None or not p.available:
             raise RequestError(404, f"model {model_id!r} not found", "model_not_found")
         loaded = self.server.manager.status_dict()["loaded"]
