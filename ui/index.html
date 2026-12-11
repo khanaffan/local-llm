@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cosmos-Reason2 Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div class="drop-icon">+</div>
+      <div class="drop-title">Drop images or a video</div>
+      <div class="drop-sub">Videos are sampled into frames locally in your browser</div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">C2</div>
+        <div>
+          <div class="brand-title">Cosmos-Reason2</div>
+          <div class="brand-sub">Physical-AI Vision Studio</div>
+        </div>
+      </div>
+
+      <section class="panel status-panel">
+        <div class="panel-header">
+          <span>Server Status</span>
+          <button id="btn-refresh-status" class="icon-btn" title="Refresh status" aria-label="Refresh status">&#8635;</button>
+        </div>
+        <div class="status-row">
+          <span id="status-dot" class="status-dot unknown"></span>
+          <span id="status-text" class="status-text">Checking...</span>
+        </div>
+        <div id="status-meta" class="status-meta"></div>
+        <button id="btn-switch-cosmos" class="btn btn-accent hidden">Switch to cosmos2</button>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <span>Reasoning</span>
+        </div>
+        <label class="toggle-row">
+          <input type="checkbox" id="chk-reasoning" checked>
+          <span>Cosmos &lt;think&gt; reasoning</span>
+        </label>
+        <p class="hint">Prompts Cosmos-Reason2 to reason step-by-step in &lt;think&gt; blocks before the final answer.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <span>Task Presets</span>
+        </div>
+        <div id="preset-list" class="preset-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <span>Media &amp; Video</span>
+        </div>
+        <div class="control-grid">
+          <label class="field">
+            <span>Max image size</span>
+            <select id="sel-max-dim">
+              <option value="512">512 px (fast)</option>
+              <option value="768">768 px</option>
+              <option value="1024" selected>1024 px (balanced)</option>
+              <option value="1536">1536 px (detail)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Video frames</span>
+            <select id="sel-video-frames">
+              <option value="4">4 frames</option>
+              <option value="8" selected>8 frames</option>
+              <option value="12">12 frames</option>
+              <option value="16">16 frames</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <span>Generation</span>
+        </div>
+        <div class="control-grid">
+          <label class="field">
+            <span>Temperature <strong id="val-temp">0.6</strong></span>
+            <input type="range" id="rng-temp" min="0" max="1.5" step="0.05" value="0.6">
+          </label>
+          <label class="field">
+            <span>Top-P <strong id="val-top-p">0.95</strong></span>
+            <input type="range" id="rng-top-p" min="0.1" max="1" step="0.05" value="0.95">
+          </label>
+          <label class="field">
+            <span>Max tokens</span>
+            <input type="number" id="inp-max-tokens" min="64" max="16384" step="64" value="2048">
+          </label>
+        </div>
+        <details class="sys-prompt-details">
+          <summary>System prompt</summary>
+          <textarea id="txt-system" rows="4" spellcheck="false"></textarea>
+        </details>
+      </section>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-toggle-sidebar" class="btn btn-ghost mobile-only">Menu</button>
+          <span id="badge-model" class="badge">local-cosmos2</span>
+          <span id="badge-ctx" class="badge badge-muted hidden"></span>
+        </div>
+        <div class="topbar-right">
+          <button id="btn-export" class="btn btn-ghost" title="Export conversation JSON">Export</button>
+          <button id="btn-clear" class="btn btn-ghost" title="Start a new conversation">New Chat</button>
+        </div>
+      </header>
+
+      <div id="chat-feed" class="chat-feed">
+        <div id="empty-state" class="empty-state">
+          <h1>NVIDIA Cosmos-Reason2-8B</h1>
+          <p>Drop images or a video clip below, paste a screenshot, or pick a physical-AI preset to start reasoning.</p>
+          <div id="empty-presets" class="empty-presets"></div>
+        </div>
+      </div>
+
+      <footer class="composer-wrap">
+        <div id="media-tray" class="media-tray hidden"></div>
+        <div id="video-progress" class="video-progress hidden"></div>
+
+        <div class="composer">
+          <div class="composer-tools">
+            <button id="btn-add-image" class="tool-btn" title="Attach image(s)">Image</button>
+            <button id="btn-add-video" class="tool-btn" title="Extract frames from a video">Video</button>
+            <button id="btn-webcam" class="tool-btn" title="Capture a webcam snapshot">Camera</button>
+            <input type="file" id="file-image" accept="image/*" multiple hidden>
+            <input type="file" id="file-video" accept="video/*" hidden>
+          </div>
+          <textarea
+            id="prompt-input"
+            rows="1"
+            placeholder="Ask Cosmos about an image, video, scene physics, or next actions... (Paste images with Cmd+V)"
+          ></textarea>
+          <button id="btn-send" class="btn btn-primary">Send</button>
+          <button id="btn-stop" class="btn btn-danger hidden">Stop</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+    <button id="lightbox-close" class="lightbox-close" aria-label="Close">&times;</button>
+    <img id="lightbox-img" alt="Preview">
+    <div id="lightbox-caption" class="lightbox-caption"></div>
+  </div>
+
+  <div id="webcam-modal" class="lightbox hidden" role="dialog" aria-modal="true">
+    <div class="webcam-card">
+      <div class="panel-header">
+        <span>Camera Snapshot</span>
+        <button id="webcam-close" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <video id="webcam-video" autoplay playsinline muted></video>
+      <div class="webcam-actions">
+        <button id="webcam-capture" class="btn btn-primary">Capture Frame</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

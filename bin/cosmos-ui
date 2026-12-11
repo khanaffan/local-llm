@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Launch the local web UI for NVIDIA Cosmos-Reason2-8B (cosmos2).
+# Usage: bin/cosmos-ui [--port 8090] [--no-start] [--open]
+set -euo pipefail
+
+[ "$(id -u)" -ne 0 ] || { echo "error: do not run with sudo" >&2; exit 1; }
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+START_SERVER=1
+ARGS=()
+for arg in "$@"; do
+  if [ "$arg" = "--no-start" ]; then
+    START_SERVER=0
+  else
+    ARGS+=("$arg")
+  fi
+done
+
+if [ "$START_SERVER" -eq 1 ]; then
+  if ! "$ROOT/llm.sh" status 2>/dev/null | grep -qx 'running: cosmos2 pid=[0-9]*'; then
+    "$ROOT/llm.sh" switch cosmos2
+  fi
+fi
+
+exec python3 "$ROOT/cosmos_ui.py" ${ARGS[@]+"${ARGS[@]}"}
