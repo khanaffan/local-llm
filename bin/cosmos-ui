@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch the local web UI for NVIDIA Cosmos-Reason2-8B (cosmos2).
+# Launch the local web UI for NVIDIA Cosmos 3 Nano (cosmos3).
 # Usage: bin/cosmos-ui [--port 8090] [--no-start] [--open]
 set -euo pipefail
 
@@ -17,8 +17,8 @@ for arg in "$@"; do
 done
 
 if [ "$START_SERVER" -eq 1 ]; then
-  if ! "$ROOT/llm.sh" status 2>/dev/null | grep -qx 'running: cosmos2 pid=[0-9]*'; then
-    "$ROOT/llm.sh" switch cosmos2
+  if ! "$ROOT/llm.sh" status 2>/dev/null | grep -qx 'running: cosmos3 pid=[0-9]*'; then
+    "$ROOT/llm.sh" switch cosmos3
   fi
 fi
 

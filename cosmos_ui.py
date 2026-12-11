@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local web UI server for NVIDIA Cosmos-Reason2-8B (cosmos2 profile).
+"""Local web UI server for NVIDIA Cosmos 3 Nano (cosmos3 profile).
 
 Serves the static web app in ui/ and proxies OpenAI-compatible API calls to the
 local llama-server or router (default http://127.0.0.1:8080), injecting the
@@ -23,8 +23,8 @@ import webbrowser
 ROOT = Path(__file__).resolve().parent
 UI_DIR = ROOT / "ui"
 KEYFILE = ROOT / "run" / "api-key"
-COSMOS_ALIAS = "local-cosmos2"
-COSMOS_PROFILE = "cosmos2"
+COSMOS_ALIAS = "local-cosmos3"
+COSMOS_PROFILE = "cosmos3"
 
 ALLOWED_STATIC_EXTS = {
     ".html": "text/html; charset=utf-8",
@@ -201,7 +201,7 @@ class CosmosUIHandler(BaseHTTPRequestHandler):
                 return
             self._send_json(200, {"status": "ready", "output": proc.stdout.strip()})
         except subprocess.TimeoutExpired:
-            self._send_error_json(504, "timed out switching to cosmos2")
+            self._send_error_json(504, "timed out switching to cosmos3")
         except OSError as exc:
             self._send_error_json(500, str(exc))
         finally:
@@ -333,7 +333,7 @@ class CosmosUIHandler(BaseHTTPRequestHandler):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Local web UI for NVIDIA Cosmos-Reason2-8B")
+    parser = argparse.ArgumentParser(description="Local web UI for NVIDIA Cosmos 3 Nano")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8090, help="Bind port (default: 8090)")
     parser.add_argument(

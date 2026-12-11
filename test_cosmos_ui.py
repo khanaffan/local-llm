@@ -75,7 +75,7 @@ class CosmosUITest(unittest.TestCase):
         self.upstream = ThreadingHTTPServer(("127.0.0.1", 0), MockUpstreamHandler)
         self.upstream.last_auth = None
         self.upstream.models_payload = {
-            "data": [{"id": "local-cosmos2", "meta": {"n_ctx": 65536}}]
+            "data": [{"id": "local-cosmos3", "meta": {"n_ctx": 65536}}]
         }
         self.upstream_port = self.upstream.server_address[1]
         self.upstream_thread = threading.Thread(target=self.upstream.serve_forever, daemon=True)
@@ -114,7 +114,7 @@ class CosmosUITest(unittest.TestCase):
         status, headers, data = self._request("GET", "/")
         self.assertEqual(status, 200)
         self.assertIn("text/html", headers.get("Content-Type", ""))
-        self.assertIn(b"Cosmos-Reason2 Studio", data)
+        self.assertIn(b"Cosmos 3 Studio", data)
 
         status, _, _ = self._request("GET", "/../router.py")
         self.assertEqual(status, 403)
@@ -136,7 +136,7 @@ class CosmosUITest(unittest.TestCase):
         self.assertEqual(payload["active_models"], ["local-fast"])
 
     def test_streaming_chat_proxy_and_error_propagation(self):
-        req = json.dumps({"model": "local-cosmos2", "stream": True, "messages": []}).encode("utf-8")
+        req = json.dumps({"model": "local-cosmos3", "stream": True, "messages": []}).encode("utf-8")
         status, headers, data = self._request("POST", "/api/v1/chat/completions", body=req)
         self.assertEqual(status, 200)
         self.assertIn("text/event-stream", headers.get("Content-Type", ""))

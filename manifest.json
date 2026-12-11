@@ -314,20 +314,20 @@
       }
     ]
   },
-  "cosmos2": {
-    "repo": "mradermacher/Cosmos-Reason2-8B-GGUF",
-    "revision": "dedad23ea18c73ed1499e91a19e0f96f15afbd8a",
+  "cosmos3": {
+    "repo": "Hob-forge/Cosmos3-Nano-GGUF",
+    "revision": "b1e873b8bfb4e929a7e9f10cbeb307f898884b4e",
     "license": "other",
     "files": [
       {
-        "file": "Cosmos-Reason2-8B.Q8_0.gguf",
-        "bytes": 8709520576,
-        "sha256": "bf1846411c279b3957945119566580646d678fe4c0dc46cd4b08f2dcce2d226f"
+        "file": "Cosmos3-Nano-VLM.Q4_K_M.gguf",
+        "bytes": 5027784832,
+        "sha256": "c72983cbef2d19f9831c813a6cf748f742c7b8cea6329da8ec10ca39a71aeb10"
       },
       {
-        "file": "Cosmos-Reason2-8B.mmproj-f16.gguf",
-        "bytes": 1159030528,
-        "sha256": "e2437ef17d9bc1e24a5f1cef810c73145b8340b9036c1f6d8e69587c0c47a68d"
+        "file": "mmproj-Cosmos3-Nano-VLM.f16.gguf",
+        "bytes": 1162568800,
+        "sha256": "3466ea198020d0a9208bcc4f17781b8177af95e247ebb2a7615ec9848fa315cf"
       }
     ]
   }

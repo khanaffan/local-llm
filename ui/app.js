@@ -7,7 +7,7 @@
     "Write your final answer immediately after the </think> tag.";
 
   const DEFAULT_SYSTEM_PROMPT =
-    "You are NVIDIA Cosmos-Reason2, a physical-AI vision reasoning assistant. " +
+    "You are NVIDIA Cosmos 3, a physical-AI vision reasoning assistant. " +
     "Observe visual evidence carefully, reason about physical dynamics, spatial layout, " +
     "and temporal causality, and be honest when details are unclear.";
 
@@ -56,7 +56,7 @@
   ];
 
   const state = {
-    modelId: "local-cosmos2",
+    modelId: "local-cosmos3",
     cosmosReady: false,
     activePreset: "physical",
     pendingMedia: [], // { id, dataUrl, label, width, height, kind }
@@ -449,15 +449,15 @@
         els.statusDot.className = "status-dot err";
         els.statusText.textContent = "Server offline";
         els.statusMeta.textContent = data.error || `Cannot reach ${data.upstream}`;
-        els.btnSwitchCosmos.textContent = "Start cosmos2";
+        els.btnSwitchCosmos.textContent = "Start cosmos3";
         els.btnSwitchCosmos.classList.remove("hidden");
         return;
       }
       if (data.cosmos_ready) {
         state.cosmosReady = true;
-        state.modelId = data.cosmos_model_id || "local-cosmos2";
+        state.modelId = data.cosmos_model_id || "local-cosmos3";
         els.statusDot.className = "status-dot ok";
-        els.statusText.textContent = "Cosmos-Reason2 ready";
+        els.statusText.textContent = "Cosmos 3 Nano ready";
         els.statusMeta.textContent = `${data.upstream}`;
         els.badgeModel.textContent = state.modelId;
         if (data.context_length) {
@@ -470,7 +470,7 @@
         els.statusDot.className = "status-dot warn";
         els.statusText.textContent = "Other model loaded";
         els.statusMeta.textContent = `Active: ${(data.active_models || []).join(", ") || "none"}`;
-        els.btnSwitchCosmos.textContent = "Switch to cosmos2";
+        els.btnSwitchCosmos.textContent = "Switch to cosmos3";
         els.btnSwitchCosmos.classList.remove("hidden");
       }
     } catch (err) {
@@ -484,12 +484,12 @@
   async function switchToCosmos() {
     els.btnSwitchCosmos.disabled = true;
     const prevLabel = els.btnSwitchCosmos.textContent;
-    els.btnSwitchCosmos.textContent = "Loading cosmos2...";
+    els.btnSwitchCosmos.textContent = "Loading cosmos3...";
     try {
       const resp = await fetch("/api/switch-cosmos", { method: "POST" });
       const data = await resp.json();
       if (!resp.ok) {
-        alert((data.error && data.error.message) || "Failed to switch to cosmos2");
+        alert((data.error && data.error.message) || "Failed to switch to cosmos3");
       }
     } catch (err) {
       alert(String(err));
