@@ -313,5 +313,22 @@
         "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
       }
     ]
+  },
+  "cosmos2": {
+    "repo": "mradermacher/Cosmos-Reason2-8B-GGUF",
+    "revision": "dedad23ea18c73ed1499e91a19e0f96f15afbd8a",
+    "license": "other",
+    "files": [
+      {
+        "file": "Cosmos-Reason2-8B.Q8_0.gguf",
+        "bytes": 8709520576,
+        "sha256": "bf1846411c279b3957945119566580646d678fe4c0dc46cd4b08f2dcce2d226f"
+      },
+      {
+        "file": "Cosmos-Reason2-8B.mmproj-f16.gguf",
+        "bytes": 1159030528,
+        "sha256": "e2437ef17d9bc1e24a5f1cef810c73145b8340b9036c1f6d8e69587c0c47a68d"
+      }
+    ]
   }
 }

@@ -77,12 +77,12 @@ fi
 say "Models"
 RECOMMENDED=""
 printf '  %-10s %-9s %-8s %s\n' PROFILE DOWNLOAD MIN_RAM DESCRIPTION
-for p in fast lite medium qwen4 coder smart long max jang-coder; do
+for p in fast lite medium qwen4 cosmos2 coder smart long max jang-coder; do
   bytes=$(python3 -c "import json;m=json.load(open('manifest.json'));print(sum(f['bytes'] for f in m[m['$p'].get('same_file_as','$p')]['files']))")
   min=$(prof $p MIN_RAM_GB)
   dl="$(gb $bytes)"
   fit="ok"; [ "$RAM_GB" -ge "$min" ] || fit="too big for ${RAM_GB} GB"
-  [ "$fit" = ok ] && [ $p != long ] && [ $p != max ] && [ $p != jang-coder ] && RECOMMENDED="$RECOMMENDED $p"
+  [ "$fit" = ok ] && [ $p != long ] && [ $p != cosmos2 ] && [ $p != max ] && [ $p != jang-coder ] && RECOMMENDED="$RECOMMENDED $p"
   printf '  %-10s %-9s %-8s %s [%s]\n' $p "$dl" "${min} GB" "$(prof $p DESC)" "$fit"
 done
 RECOMMENDED="${RECOMMENDED# }"
@@ -104,7 +104,7 @@ esac
 [ "$MODELS" = all ] && MODELS="fast lite medium qwen4 coder smart"
 [ "$MODELS" = none ] && MODELS=""
 for p in $MODELS; do
-  case $p in fast|lite|medium|qwen4|coder|smart|long|max|jang-coder) ;; *) die "unknown model '$p' (fast|lite|medium|qwen4|coder|smart|long|max|jang-coder|all|none)";; esac
+  case $p in fast|lite|medium|qwen4|cosmos2|coder|smart|long|max|jang-coder) ;; *) die "unknown model '$p' (fast|lite|medium|qwen4|cosmos2|coder|smart|long|max|jang-coder|all|none)";; esac
   [ "$p" != max ] || warn "max is experimental: on 128 GB, raise the GPU limit before loading (see README); excluded from all/recommended"
   [ "$p" != jang-coder ] || warn "jang-coder is experimental (vMLX backend; Claude Code and OpenCode unsupported); excluded from all/recommended"
   [ "$RAM_GB" -ge "$(prof $p MIN_RAM_GB)" ] || warn "$p is recommended for >= $(prof $p MIN_RAM_GB) GB RAM; it may swap or fail to load"
@@ -130,7 +130,7 @@ fi
 
 # ---------------------------------------------------------------- 7. test
 FIRST=""
-for p in $MODELS fast lite medium qwen4 coder smart long max jang-coder; do
+for p in $MODELS fast lite medium qwen4 cosmos2 coder smart long max jang-coder; do
   f=$(prof $p MODEL_FILE); d=$(prof $p MODEL_DIR)
   if [ -n "$d" ]; then [ -f "$d/.verified" ] && [ -x tools/jang/bin/vmlx ] && { FIRST=$p; break; }
   else [ -f "$f" ] && [ -f "models/.$(basename "$f").sha256" ] && { FIRST=$p; break; }; fi
